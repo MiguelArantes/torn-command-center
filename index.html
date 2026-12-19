@@ -851,5 +851,5 @@ renderNotificationSettings();loadAlarmMonitorSettings();renderWarSchedule();star
 setEventRange(90);loadTornEvents();
 loadExternalApis();
 if(key){$('apiKey').value=key;connect()}else updateModuleStatus();if($('ffKey'))$('ffKey').value=externalApis.ffKey||'';if($('ffStatus'))$('ffStatus').textContent=externalApis.ffKey?'Key FFScouter guardada localmente.':'Sem key FFScouter configurada.';renderWatch();renderPlayers();renderTargets();
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker'in navigator)window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update()}catch(e){console.warn('PWA update check failed',e)}});
 </script></body></html>
