@@ -436,13 +436,14 @@ function renderObject(o){
  }).join('');
  return `<div class="data-panel">${tiles||''}</div>${nested}<details class="data-debug"><summary>Ver resposta técnica (JSON)</summary><pre>${esc(JSON.stringify(o,null,2))}</pre></details>`;
 }
+function travelTransportIcon(method){const m=String(method||'').toLowerCase();if(/private|car|limousine|vehicle/.test(m))return '🚘';if(/air|plane|flight|business|standard/.test(m))return '✈️';if(/boat|ship|sea/.test(m))return '🚢';return '✈️'}
 function renderTravel(o){
  const t=o?.travel||o||{};if(t._error)return `<div class="bad">${esc(t._error)}</div>`;
  const left=Number(t.time_left??0),arrived=left<=0;
  const from=t.departed_at?dateValue(t.departed_at):'—',to=t.arrival_at?dateValue(t.arrival_at):'—';
  return `<div class="data-group"><div class="row" style="justify-content:space-between"><div class="data-group-title">✈️ Viagem</div><span class="pill ${arrived?'ok':'warn'}">${arrived?'Chegado':'Em viagem'}</span></div>
  <div class="data-panel"><div class="data-tile"><div class="data-icon">📍</div><div class="data-label">Destino</div><div class="data-value">${esc(t.destination||'—')}</div></div>
- <div class="data-tile"><div class="data-icon" style="font-size:30px">✈️</div><div class="data-label">Avião</div><div class="data-value">${esc(t.method||'—')}</div></div>
+ <div class="data-tile"><div class="data-icon" style="font-size:30px">${travelTransportIcon(t.method)}</div><div class="data-label">Transporte</div><div class="data-value">${esc(t.method||'—')}</div></div>
  <div class="data-tile"><div class="data-icon">⏳</div><div class="data-label">${arrived?'Tempo restante':'Chegada em'}</div><div class="data-value">${arrived?'Chegaste':duration(left)}</div></div></div>
  <div class="data-row"><span>Partida</span><strong>${esc(from)}</strong></div><div class="data-row"><span>Chegada prevista</span><strong>${esc(to)}</strong></div></div>
  <details class="data-debug"><summary>Ver resposta técnica (JSON)</summary><pre>${esc(JSON.stringify(o,null,2))}</pre></details>`;
