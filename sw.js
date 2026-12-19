@@ -156,7 +156,7 @@ async function backgroundCheck() {
       const id=String(race.id??race.race_id??race.racing_id??"");
       if(!id) continue;
       const status=String(race.status??race.state??"").toLowerCase();
-      const done=status==="finished"||/finish|complete|ended|over/.test(status)||race.completed===true||race.finished===true;
+      const done=status==="finished";
       if(done) finished.push({id,race});
     }
     const claim=await claimFinishedRaceIds(finished.map(x=>x.id));
