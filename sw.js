@@ -95,6 +95,7 @@ async function backgroundCheck() {
       const cur=num(b.current),max=num(b.maximum);
       if(Number.isFinite(cur)&&Number.isFinite(max)&&max>0) {
         const active=cur>=max,sk="bar_"+k,prior=states[sk];
+        await logEvent("info","Estado de recurso avaliado",{resource:k,current:cur,maximum:max,full:active,previousState:prior??null,alertEnabled:prefs[k+"_full"]!==false});
         if(active&&prior!==true&&prior!==undefined) await notify(k+"_full",({energy:"Energia",nerve:"Nerve",happy:"Happy"})[k]+" cheio", "Recurso completo: "+cur+"/"+max+".",prefs);
         states[sk]=active;
       }
@@ -117,6 +118,7 @@ async function backgroundCheck() {
       if(k==="booster") {
         const threshold=Math.max(0,Number(monitor.boosterThresholdHours??24))*3600;
         const active=threshold>0&&sec>0&&sec<=threshold,prior=states.booster_below_threshold;
+        await logEvent("info","Cooldown de Booster avaliado",{secondsRemaining:sec,thresholdSeconds:threshold,insideThreshold:active,previousState:prior??null,alertEnabled:prefs.booster_soon!==false});
         if(active&&prior!==true) await notify("booster_soon","Cooldown de Booster abaixo do limite","Faltam aproximadamente "+Math.ceil(sec/3600)+" h.",prefs);
         states.booster_below_threshold=active;
       }
@@ -147,6 +149,7 @@ async function backgroundCheck() {
       const done=/finish|complete|ended|over/.test(status)||race.completed===true||race.finished===true;
       if(done) finished.push({id,race});
     }
+    await logEvent("info","Corridas avaliadas",{returned:races.length,finished:finished.length,firstCheck:seen===null});
     if(seen===null) {
       await bgSet("racing-finished-seen",finished.map(x=>x.id));
     } else {
@@ -165,6 +168,7 @@ async function backgroundCheck() {
   }
   const rankedWar=warsResult.status==="fulfilled"?(warsResult.value.wars?.ranked??null):null;
   const warStart=rankedWar&&Number(rankedWar.start)>0?Number(rankedWar.start)*1000:null;
+  await logEvent("info","Estado da guerra avaliado",rankedWar?{warId:rankedWar.war_id,start:warStart?new Date(warStart).toISOString():null,hasStart:!!warStart}:{rankedWar:false});
   if(warStart) {
     const start=warStart,now=Date.now(),left=start-now;
     if(Number.isFinite(start)&&left>=-5*60*1000) {
