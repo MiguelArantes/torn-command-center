@@ -548,26 +548,48 @@ function renderCooldowns(o){
  <details class="data-debug"><summary>View Technical Response (JSON)</summary><pre>${esc(JSON.stringify(o,null,2))}</pre></details>`;
 }
 function apiError(j,status){const e=j?.error;if(e)return `${e.code!=null?'API '+e.code+': ':''}${e.error||e.message||'Erro da API'}`;return 'HTTP '+status}
-async function api(path,params={}){recordApiRequest("torn");
+// Cache only slow-changing reference data. Live status, bars, cooldowns, travel and faction activity always go to Torn.
+const TORN_CACHE_TTL={
+ '/user/basic':300000,
+ '/torn/items':86400000,
+ '/torn/cityshops':60000,
+ '/torn/stocks':60000,
+ '/racing/cars':86400000,
+ '/racing/carupgrades':86400000,
+ '/racing/tracks':86400000
+};
+const tornResponseCache=new Map(),tornInflight=new Map();
+function clearTornResponseCache(){tornResponseCache.clear();tornInflight.clear();}
+async function api(path,params={},options={}){
  if(!key)throw Error('Configura a API Key em Technical.');
  const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=='')u.searchParams.set(k,String(v))});
- // Torn supports both Authorization and ?key=. The query key also authenticates browser CORS preflight contexts that otherwise return error 2 for OPTIONS.
- u.searchParams.set('key',key);
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
- try{
-  const r=await fetch(u.toString(),{headers:{Authorization:'ApiKey '+key,Accept:'application/json','X-Http-Status-Codes':'true'},signal:controller.signal,cache:'no-store'});
-  const raw=await r.text();let j;try{j=JSON.parse(raw)}catch{throw Error('Resposta inválida da API (HTTP '+r.status+').')}
-  if(j.error){if(Number(j.error.code)===2){keyRejected=true;key='';localStorage.removeItem('tcc_api_key');if($('apiKey'))$('apiKey').value='';setConnection('Key inválida','bad');}throw Error(apiError(j,r.status))}if(!r.ok)throw Error(apiError(j,r.status));return j;
- }catch(e){if(e.name==='AbortError')throw Error('Tempo limite excedido. Tenta novamente.');if(e instanceof TypeError)throw Error('Falha de rede/CORS. Confirma a ligação e tenta novamente.');throw e}
- finally{clearTimeout(timer)}
+ const ttl=Number(options.ttl??TORN_CACHE_TTL[path]??0),cacheKey=key+'|'+path+'|'+JSON.stringify(Object.entries(params).filter(([,v])=>v!==undefined&&v!==null&&v!=='').sort(([a],[b])=>a.localeCompare(b)));
+ if(!options.force&&ttl>0){const hit=tornResponseCache.get(cacheKey);if(hit&&Date.now()-hit.at<ttl)return hit.data;const pending=tornInflight.get(cacheKey);if(pending)return pending;}
+ const request=(async()=>{
+  recordApiRequest("torn");
+  // Torn supports both Authorization and ?key=. The query key also authenticates browser CORS preflight contexts that otherwise return error 2 for OPTIONS.
+  u.searchParams.set('key',key);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+   const r=await fetch(u.toString(),{headers:{Authorization:'ApiKey '+key,Accept:'application/json','X-Http-Status-Codes':'true'},signal:controller.signal,cache:'no-store'});
+   const raw=await r.text();let j;try{j=JSON.parse(raw)}catch{throw Error('Resposta inválida da API (HTTP '+r.status+').')}
+   if(j.error){if(Number(j.error.code)===2){keyRejected=true;key='';localStorage.removeItem('tcc_api_key');clearTornResponseCache();if($('apiKey'))$('apiKey').value='';setConnection('Key inválida','bad');}throw Error(apiError(j,r.status))}
+   if(!r.ok)throw Error(apiError(j,r.status));
+   if(ttl>0)tornResponseCache.set(cacheKey,{at:Date.now(),data:j});
+   return j;
+  }catch(e){if(e.name==='AbortError')throw Error('Tempo limite excedido. Tenta novamente.');if(e instanceof TypeError)throw Error('Falha de rede/CORS. Confirma a ligação e tenta novamente.');throw e}
+  finally{clearTimeout(timer);tornInflight.delete(cacheKey)}
+ })();
+ if(!options.force&&ttl>0)tornInflight.set(cacheKey,request);
+ return request;
 }
-async function safe(path,params){try{return await api(path,params)}catch(e){return {_error:e.message}}}
+async function safe(path,params,options={}){try{return await api(path,params,options)}catch(e){return {_error:e.message}}}
 function setConnection(label,cls){$('connection').textContent=label;$('connection').className='pill '+(cls||'')}
 function showTab(id){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));if(id==='city'&&!cache.city)loadCity();if(id==='market')loadMarket();if(id==='stocks')loadStocks();if(id==='inventory')loadInventory();if(id==='chain')loadFaction();if(id==='travel'){loadTravel();if(!cache.travelStocks)loadTravelStocks();}if(id==='players')renderPlayers();if(id==='targets')renderTargets();if(id==='loot')loadLoot();if(id==='racing')loadRacing()}
 function toggleKeyVisibility(){const el=$('apiKey'),btn=$('toggleKeyBtn');if(el.type==='text'){el.type='password';btn.textContent='Mostrar'}else{el.type='text';btn.textContent='Hide'}}
 function saveKey(){const v=$('apiKey').value.trim();if(!/^[A-Za-z0-9]{16}$/.test(v)){toast('A API Key deve ter exatamente 16 caracteres alfanuméricos.');return}keyRejected=false;key=v;localStorage.setItem('tcc_api_key',v);syncBackgroundConfig();connect()}
-function forgetKey(){key='';localStorage.removeItem('tcc_api_key');syncBackgroundConfig();$('apiKey').value='';setConnection('Desligado','');$('welcome').textContent='Connect your API key to get started.';toast('API Key apagada deste dispositivo.')}
-async function connect(){if(!/^[A-Za-z0-9]{16}$/.test(key)){key='';localStorage.removeItem('tcc_api_key');setConnection('Key em falta','bad');toast('Introduz uma API Key válida de 16 caracteres.');return}keyRejected=false;setConnection('A ligar…','warn');try{const d=await api('/user/basic');cache.profile=d.profile||d;await syncBackgroundConfig();setConnection('Ligado','ok');$('welcome').textContent=(cache.profile.name||'Player')+' · ID '+(cache.profile.id||'');$('level').textContent=cache.profile.level??'—';$('rank').textContent=cache.profile.rank||'Perfil carregado';toast('Ligação ao Torn estabelecida.');await refreshAll()}catch(e){setConnection(keyRejected?'Key inválida':'Erro','bad');toast('Não foi possível ligar: '+e.message+(keyRejected?' A chave guardada foi apagada; confirma-a e tenta novamente.':''))}}
+function forgetKey(){key='';clearTornResponseCache();localStorage.removeItem('tcc_api_key');syncBackgroundConfig();$('apiKey').value='';setConnection('Desligado','');$('welcome').textContent='Connect your API key to get started.';toast('API Key apagada deste dispositivo.')}
+async function connect(){if(!/^[A-Za-z0-9]{16}$/.test(key)){key='';localStorage.removeItem('tcc_api_key');clearTornResponseCache();setConnection('Key em falta','bad');toast('Introduz uma API Key válida de 16 caracteres.');return}keyRejected=false;clearTornResponseCache();setConnection('A ligar…','warn');try{await syncBackgroundConfig();setConnection('Ligado','ok');toast('Ligação ao Torn estabelecida.');await refreshAll()}catch(e){setConnection(keyRejected?'Key inválida':'Erro','bad');toast('Não foi possível ligar: '+e.message+(keyRejected?' A chave guardada foi apagada; confirma-a e tenta novamente.':''))}}
 async function refreshAll(){if(!key){showTab('technical');toast('Set up your API key first.');return}const [p,b,c,t]=await Promise.all([safe('/user/basic'),safe('/user/bars'),safe('/user/cooldowns'),safe('/user/travel')]);
  if(!p._error){cache.profile=p.profile||p;$('welcome').textContent=(cache.profile.name||'Player')+' · ID '+(cache.profile.id||'');$('level').textContent=cache.profile.level??'—';$('rank').textContent=cache.profile.rank||'Perfil'}
  if(!b._error){cache.bars=b.bars||b;const en=first(b,['bars.energy','energy']),ne=first(b,['bars.nerve','nerve']);$('energy').textContent=en?`${en.current??'?'} / ${en.maximum??'?'}`:'—';$('nerve').textContent=ne?`${ne.current??'?'} / ${ne.maximum??'?'}`:'—'}
