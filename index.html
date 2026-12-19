@@ -128,7 +128,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
  <div class="grid">
   <div class="card"><div class="klabel">Current Portfolio Value</div><div class="kpi" id="stocksPortfolioValue" style="font-size:clamp(16px,4.2vw,21px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums">—</div><div class="tiny" id="stocksPortfolioMeta">Loading holdings…</div></div>
   <div class="card"><div class="klabel">Shares Owned</div><div class="kpi" id="stocksOwnedCount">—</div><div class="tiny">Companies Held</div></div>
-  <div class="card wide"><div class="stocks-list-header"><div><h2 style="margin:0">📈 Stock Market</h2><div class="tiny">All companies and current share prices</div></div><input id="stocksFilter" class="stocks-filter" placeholder="Search company or ticker…" oninput="renderStocks()"><div class="row" style="gap:7px;flex-wrap:wrap"><select id="stocksDirectionFilter" aria-label="Filter by forecast direction" onchange="renderStocks()" style="flex:1;min-width:120px"><option value="all">All directions</option><option value="up">Likely up</option><option value="down">Likely down</option><option value="sideways">Sideways</option><option value="unknown">No forecast</option></select><select id="stocksConfidenceFilter" aria-label="Filter by confidence" onchange="renderStocks()" style="flex:1;min-width:120px"><option value="all">All confidence</option><option value="high">High confidence</option><option value="medium">Medium confidence</option><option value="low">Low confidence</option></select><select id="stocksSort" aria-label="Sort stocks" onchange="renderStocks()" style="flex:1;min-width:145px"><option value="name">Sort: Company name</option><option value="estimate_desc">Estimate: highest first</option><option value="estimate_asc">Estimate: lowest first</option></select></div></div><div id="stocksUpdated" class="tiny" style="margin:8px 0">Not updated yet.</div><div id="stocksData" class="list"><div class="empty">Tap Refresh to load stocks.</div></div></div>
+  <div class="card wide"><div class="stocks-list-header"><div><h2 style="margin:0">📈 Stock Market</h2><div class="tiny">All companies and current share prices</div></div><input id="stocksFilter" class="stocks-filter" placeholder="Search company or ticker…" oninput="renderStocks()"><div class="row" style="gap:7px;flex-wrap:wrap"><select id="stocksDirectionFilter" aria-label="Filter by forecast direction" onchange="renderStocks()" style="flex:1;min-width:120px"><option value="all">All directions</option><option value="up">Likely up</option><option value="down">Likely down</option><option value="sideways">Sideways</option><option value="unknown">No forecast</option></select><select id="stocksConfidenceFilter" aria-label="Filter by confidence" onchange="renderStocks()" style="flex:1;min-width:120px"><option value="all">All confidence</option><option value="very_high">Very High confidence</option><option value="high">High confidence</option><option value="medium">Medium confidence</option><option value="low">Low confidence</option><option value="very_low">Very Low confidence</option></select><select id="stocksSort" aria-label="Sort stocks" onchange="renderStocks()" style="flex:1;min-width:145px"><option value="name">Sort: Company name</option><option value="estimate_desc">Estimate: highest first</option><option value="estimate_asc">Estimate: lowest first</option></select></div></div><div id="stocksUpdated" class="tiny" style="margin:8px 0">Not updated yet.</div><div id="stocksData" class="list"><div class="empty">Tap Refresh to load stocks.</div></div></div>
   <div class="card wide"><h2>🔮 7-Day Forecast</h2><div class="muted tiny">Likely direction calculated from official API weekly history, trend and volatility. No local history is stored, and outcomes are not guaranteed.</div><div class="tiny" id="stocksForecastStatus" style="margin-top:8px">Forecasts are calculated when the market is refreshed.</div></div>
  </div>
  <div class="notice" style="margin-top:12px">Source: official Torn API. Portfolio value is calculated as shares owned × current market price; future dividends and bonus value are not included.</div>
@@ -619,18 +619,23 @@ function estimateStockWeek(stock){
  const signal=Math.abs(predicted)<0.8?'sideways':predicted>0?'up':'down';
  let confidence='Low';
  const magnitude=Math.abs(predicted);
- if(pts.length>=12&&consistency>=0.68&&absVol<1.8&&magnitude>=1.2&&(!Number.isFinite(perf)||corroborates))confidence='High';
+ const hasConflictingWeeklySignal=Number.isFinite(perf)&&Math.abs(perf)>0.5&&!corroborates;
+ if(pts.length<7||consistency<0.45||absVol>=2.8||hasConflictingWeeklySignal)confidence='Very Low';
+ else if(pts.length>=16&&consistency>=0.82&&absVol<1.0&&magnitude>=1.8&&corroborates)confidence='Very High';
+ else if(pts.length>=12&&consistency>=0.68&&absVol<1.8&&magnitude>=1.2&&(!Number.isFinite(perf)||corroborates))confidence='High';
  else if(pts.length>=7&&consistency>=0.56&&magnitude>=0.65&&(corroborates||!Number.isFinite(perf)))confidence='Medium';
- if(signal==='sideways')confidence=pts.length>=12&&absVol<0.7?'Medium':'Low';
+ if(signal==='sideways')confidence=pts.length>=12&&absVol<0.7?'Medium':(confidence==='Very High'||confidence==='High'?'Low':confidence);
  return {direction:signal,confidence,estimated:Math.max(-30,Math.min(30,predicted)),observed,weeklyChange:Number.isFinite(perf)?perf:null,points:pts.length,reason:'Tendência semanal, consistência e volatilidade'};
 }
 function renderStockForecast(f){
  if(!f)return '<small class="muted">Forecast: calculating…</small>';
  if(f.direction==='unknown')return '<small class="muted">7-day forecast: insufficient data</small>';
  const label=f.direction==='up'?'↑ Likely up':f.direction==='down'?'↓ Likely down':'↔ Sideways trend';
- const color=f.direction==='up'?'var(--green)':f.direction==='down'?'var(--red)':'var(--muted)';
+ const directionColor=f.direction==='up'?'var(--green)':f.direction==='down'?'var(--red)':'var(--muted)';
+ const confidenceColors={'Very High':'var(--green)','High':'var(--blue)','Medium':'var(--muted)','Low':'var(--accent)','Very Low':'var(--red)'};
+ const confidenceColor=confidenceColors[f.confidence]||'var(--muted)';
  const pct=Number.isFinite(f.estimated)?' · estimate '+(f.estimated>0?'+':'')+f.estimated.toFixed(1)+'%':'';
- return `<div style="margin-top:8px;padding-top:7px;border-top:1px solid var(--line)"><small style="font-weight:800;color:${color}">${label}</small><small> · Confidence ${esc(f.confidence)}${pct}</small></div>`;
+ return `<div style="margin-top:8px;padding-top:7px;border-top:1px solid var(--line)"><small style="font-weight:800;color:${directionColor}">${label}</small><small> · Confidence <strong style="color:${confidenceColor}">${esc(f.confidence)}</strong>${pct}</small></div>`;
 }
 function renderStocks(){
  const all=Array.isArray(cache.stocks)?cache.stocks:[],owned=Array.isArray(cache.userStocks)?cache.userStocks:[];
