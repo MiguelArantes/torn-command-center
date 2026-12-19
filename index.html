@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10151f"><meta name="description" content="Torn Command Center — painel pessoal para Torn City">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Torn Command Center</title>
+<style>
+:root{--bg:#0b1018;--panel:#131c29;--panel2:#182434;--line:#26364a;--text:#e9f0f8;--muted:#91a2b7;--accent:#f0b84b;--green:#4fd19a;--red:#ff7272;--blue:#70b7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#101722ed;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:13px 16px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:850;letter-spacing:.3px}.brand span{color:var(--accent)}.sub{font-size:11px;color:var(--muted)}
+main{max-width:980px;margin:auto;padding:16px 14px 100px}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 16px}
+h1{font-size:23px;margin:0 0 4px}h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 8px}
+.muted{color:var(--muted)}.tiny{font-size:11px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}.card.wide{grid-column:1/-1}
+.kpi{font-size:23px;font-weight:800;margin-top:3px}.klabel{font-size:12px;color:var(--muted)}
+button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 13px;border-radius:10px;font-weight:650;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#17130a}
+button:disabled{opacity:.5;cursor:default}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#0d1520;color:var(--text);outline:none}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row input{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:8;display:flex;overflow-x:auto;background:#101722f5;border-top:1px solid var(--line);padding:8px max(8px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));gap:4px}
+nav button{flex:1;min-width:65px;padding:8px 5px;border:0;background:transparent;color:var(--muted);font-size:11px}
+nav button.active{color:var(--accent);background:#263244;border-radius:10px}
+nav .ico{display:block;font-size:18px;margin-bottom:2px}
+.section{display:none}.section.active{display:block}
+.pill{display:inline-block;padding:3px 8px;border-radius:99px;background:#243348;color:var(--blue);font-size:11px;font-weight:700}
+.ok{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--accent)}
+.list{display:flex;flex-direction:column;gap:8px}.item{padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item strong{display:block}.item small{color:var(--muted)}
+pre{white-space:pre-wrap;word-break:break-word;background:#0b121c;padding:12px;border-radius:10px;max-height:300px;overflow:auto;font-size:11px;color:#b9c9da}
+.notice{border-left:3px solid var(--accent);padding:9px 11px;background:#201e18;border-radius:7px;color:#d9c99f;font-size:12px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.toolbar button,.toolbar .btnlink{font-size:12px}.btnlink{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 13px;border-radius:10px;font-weight:650;text-decoration:none}.btnlink.primary{background:var(--accent);border-color:var(--accent);color:#17130a}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.empty{padding:20px;text-align:center;color:var(--muted);font-size:13px}
+.data-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin:8px 0}
+.data-tile{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:12px;min-width:0}
+.data-tile .data-icon{font-size:21px;line-height:1.2;margin-bottom:7px}
+.data-tile .data-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.35px}
+.data-tile .data-value{font-size:16px;font-weight:750;overflow-wrap:anywhere;margin-top:3px}
+.data-tile .data-hint{font-size:11px;color:var(--muted);margin-top:4px}
+.data-group{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:12px;margin:9px 0}
+.data-group-title{font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.data-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.data-row:last-child{border:0}.data-row span:first-child{color:var(--muted)}
+.data-row strong{text-align:right;overflow-wrap:anywhere}
+.data-debug{margin-top:10px}.data-debug summary{font-size:11px;color:var(--muted);cursor:pointer;padding:7px 0}
+@media(max-width:380px){.data-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.data-tile{padding:10px}.data-tile .data-value{font-size:14px}}
+.inventory-controls{display:flex;flex-direction:column;gap:9px;margin-bottom:12px}.inventory-controls select{font-weight:700;border-color:#3a506b;background:#172536}.inventory-controls input{background:#0d1520}.inv-list{display:flex;flex-direction:column;gap:0}.inv-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}.inv-row:last-child{border-bottom:0}.inv-main{min-width:0;flex:1}.inv-name{font-weight:700;line-height:1.25;overflow-wrap:anywhere}.inv-id{font-size:10px;color:var(--muted);margin-top:4px}.inv-counts{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.inv-count{min-width:58px;text-align:center;padding:6px 8px;border-radius:9px;background:var(--panel2);font-size:11px;color:var(--muted)}.inv-count strong{display:block;color:var(--text);font-size:14px}.inv-count.total{background:#263348;border:1px solid #40546d}.inv-count.total strong{color:var(--accent)}.inv-count-label{font-size:9px;text-transform:uppercase;letter-spacing:.3px}@media(max-width:390px){.inv-row{gap:7px}.inv-counts{gap:4px}.inv-count{min-width:49px;padding:5px 5px}.inv-count strong{font-size:13px}.inv-count-label{font-size:8px}}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:20;background:#26364a;padding:10px 14px;border-radius:10px;display:none;max-width:90%;font-size:13px}
+@media(min-width:700px){main{padding-top:24px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.card.wide{grid-column:span 2}nav{position:sticky;top:58px;bottom:auto;justify-content:center;padding:8px}nav button{max-width:110px}.section{padding-top:8px}}
+
+.market-summary{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:10px 0;padding:10px;background:var(--panel2,var(--bg));border-radius:10px;font-size:12px}.table-scroll{overflow-x:auto;width:100%;border:1px solid var(--line);border-radius:10px}.market-table{width:100%;border-collapse:collapse;font-size:12px;min-width:420px}.market-table th{position:sticky;top:0;background:var(--panel2,var(--bg));color:var(--muted);text-align:left;font-weight:700;padding:10px 8px;white-space:nowrap}.market-table td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:middle}.market-table tbody tr:nth-child(even){background:rgba(127,127,127,.06)}.market-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.market-table td:nth-child(2){font-weight:700;white-space:nowrap}.market-table td:nth-child(5){max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.city-shop-check{display:flex;align-items:center;gap:9px;padding:8px 10px;margin:0;border:1px solid var(--line);border-radius:9px;min-width:0}.city-shop-check input{width:18px;min-width:18px;height:18px;margin:0}.city-shop-check span{overflow-wrap:normal;word-break:normal}
+.city-shop-picker{margin:-2px -2px 0}.city-shop-picker-title{font-size:13px;font-weight:800;color:var(--muted);margin:0 0 8px 2px;text-transform:uppercase;letter-spacing:.06em}.city-shop-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.city-shop-chip{flex:0 0 auto;min-width:72px;max-width:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);font-size:11px;font-weight:700;text-align:center;cursor:pointer}.city-shop-chip .shop-icon{font-size:24px;line-height:1.1}.city-shop-chip.active{border-color:var(--accent);background:rgba(242,190,75,.14);color:var(--accent)}.city-shop-chip .shop-name{white-space:normal;line-height:1.15;overflow-wrap:anywhere}.city-stock-item{padding:13px 12px}.city-stock-item strong{font-size:16px;line-height:1.3}.city-stock-item small{font-size:12px}.city-stock-qty{font-size:16px;font-weight:900;color:var(--accent);white-space:nowrap}
+
+#publicBazaars .inv-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#publicBazaars .inv-main{flex:1 1 190px;min-width:0;width:100%;overflow-wrap:break-word;word-break:normal}#publicBazaars .inv-name{display:block;width:100%;overflow-wrap:anywhere;word-break:normal;white-space:normal;line-height:1.3}#publicBazaars .inv-count{flex:0 0 auto}#publicBazaars .btnlink{flex:0 0 auto}
+@media(max-width:420px){#publicBazaars .inv-row{align-items:flex-start;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#publicBazaars .inv-main{grid-column:1/-1;min-width:0;width:100%}#publicBazaars .inv-count{margin:0}#publicBazaars .btnlink{align-self:center}}
+#bazaar .inv-row{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;align-items:start}
+#bazaar .inv-main{display:block;min-width:0;width:100%;max-width:100%;overflow:visible}
+#bazaar .inv-name{display:block;width:100%;white-space:normal;word-break:normal;overflow-wrap:break-word;line-height:1.3}
+#bazaar .inv-id{white-space:normal;word-break:normal}
+#bazaar .inv-counts{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:7px;min-width:0;width:100%}
+#bazaar .inv-count{flex:0 1 auto;min-width:76px}
+#bazaar .inv-counts button{flex:0 0 auto}
+@media(min-width:520px){#bazaar .inv-row{grid-template-columns:minmax(0,1fr) auto;align-items:center}#bazaar .inv-main{grid-column:auto}#bazaar .inv-counts{width:auto;justify-content:flex-end}}
+</style></head>
+<body>
+<header><div><div class="brand">TORN <span>COMMAND CENTER</span></div><div class="sub">O teu painel pessoal para Torn City</div></div><div class="row"><button id="installAppBtn" type="button" onclick="installApp()" style="display:none;padding:7px 9px;font-size:11px">＋ Instalar</button><span id="connection" class="pill">Desligado</span></div></header>
+<div id="toast"></div>
+<main>
+<section id="home" class="section active">
+ <div class="topline"><div><h1>Dashboard</h1><div class="muted" id="welcome">Liga a tua API Key para começar.</div></div><button class="primary" onclick="refreshAll()">↻ Atualizar</button></div>
+ <div class="grid">
+  <div class="card"><div class="klabel">Nível</div><div class="kpi" id="level">—</div><div class="tiny" id="rank">Perfil</div></div>
+  <div class="card"><div class="klabel">Dinheiro</div><div class="kpi" id="money">—</div><div class="tiny">Saldo disponível</div></div>
+  <div class="card"><div class="klabel">Energia</div><div class="kpi" id="energy">—</div><div class="tiny">Barra de energia</div></div>
+  <div class="card"><div class="klabel">Nerve</div><div class="kpi" id="nerve">—</div><div class="tiny">Barra de nerve</div></div>
+  <div class="card wide"><h2>Estado e cooldowns</h2><div id="status" class="muted">Sem dados.</div><h3 style="margin-top:14px">⏱️ Contagens decrescentes</h3><div id="resourceTimers" class="data-panel"><div class="empty">Liga a API para calcular os temporizadores.</div></div></div>
+  <div class="card wide"><h2>Alertas úteis</h2><div id="alerts" class="list"><div class="empty">Os alertas aparecem aqui quando houver dados.</div></div></div>
+  <div class="card wide"><h2>Acesso rápido</h2><div class="toolbar"><button onclick="showTab('city')">🏙 City & Shops</button><button onclick="showTab('market')">💰 Market</button><button onclick="showTab('inventory')">🎒 Inventory</button><button onclick="showTab('chain')">⛓ Chain</button></div></div>
+ </div>
+</section>
+<section id="city" class="section">
+ <div class="topline"><div><h1>City & Shops</h1><div class="muted">Stocks das lojas da cidade</div></div><button class="primary" onclick="loadCity()">↻</button></div>
+ <div class="card" style="margin-top:12px"><h2>🔎 City Drops — itens para recolher</h2><div class="muted tiny">Lista pessoal dos drops encontrados no mapa. Fica guardada neste dispositivo e separada do inventário e das lojas.</div><div class="toolbar"><a class="btnlink primary" href="https://www.torn.com/city.php" target="_blank" rel="noopener noreferrer">Abrir mapa da City ↗</a><button type="button" onclick="showCityDropEntry()">＋ Registar item</button></div><div id="cityDropEntry" style="display:none;background:var(--panel2);padding:10px;border-radius:10px;margin:8px 0"><label>Nome do item</label><input id="cityDropName" placeholder="Ex.: Xanax"><div class="row"><div style="flex:1"><label>Tipo</label><select id="cityDropType"><option>Drugs</option><option>Cans</option><option>Bottles</option><option>Medical</option><option>Other</option></select></div><div style="flex:1"><label>Quantidade</label><input id="cityDropQty" type="number" min="1" value="1"></div></div><label>Localização / notas (opcional)</label><input id="cityDropLocation" placeholder="Ex.: perto do hospital"><div class="toolbar"><button class="primary" onclick="addCityDrop()">Guardar item</button><button onclick="hideCityDropEntry()">Cancelar</button></div></div><div class="row" style="gap:8px;margin:8px 0"><select id="cityDropFilter" onchange="renderCityDrops()"><option value="all">Todos os tipos</option><option>Drugs</option><option>Cans</option><option>Bottles</option><option>Medical</option><option>Other</option></select><button onclick="clearCollectedCityDrops()">Limpar recolhidos</button></div><div id="cityDropSummary" class="data-panel"></div><div id="cityDrops" class="empty">Ainda não registaste drops.</div><div class="tiny">Nota: o Torn não disponibiliza estes drops no endpoint City Shops. Nesta versão podes registar os itens encontrados manualmente; a leitura automática do mapa exige uma captura da sessão do Torn, ainda não disponível no HTML local.</div></div>
+ <div class="notice" style="margin-top:10px">City Shops — stock das lojas (dados públicos da API oficial).</div>
+ <div class="card" style="margin-top:10px"><div class="city-shop-picker"><div class="city-shop-picker-title">Lojas</div><div id="cityShopChecks" class="city-shop-strip"><div class="empty">Carrega os stocks para escolher as lojas.</div></div></div><div class="row" style="margin-top:12px"><input id="cityFilter" placeholder="Pesquisar produtos disponíveis..." oninput="renderCity()"></div><div id="cityData" class="list" style="margin-top:10px"><div class="empty">Escolhe uma loja para ver os produtos disponíveis.</div></div></div>
+</section>
+<section id="market" class="section">
+ <div class="topline"><div><h1>Market & Trading</h1><div class="muted">Preços, bazaar e oportunidades</div></div><button class="primary" onclick="loadMarket()">↻</button></div>
+ <div class="grid">
+  <div class="card wide"><h2>O teu Bazaar</h2><div class="muted tiny">Os teus anúncios, quantidades e preços. O total próprio é calculado com inventário + Bazaar, sem descontar o que está à venda.</div><div id="bazaar" class="empty">Carrega para consultar os teus anúncios.</div></div>
+  <div class="card wide"><h2>Mercado de Bazaars — TornW3B</h2><p class="muted tiny">Pesquisa preços e quantidades agregados pelo TornW3B. Não usa nem envia a tua API Key para este serviço.</p><div class="row"><input id="publicBazaarItem" placeholder="Nome ou Item ID (ex.: Xanax / 206)"><button class="primary" onclick="loadPublicBazaars()">Comparar</button></div><div id="publicBazaars" class="empty" style="margin-top:8px">Pesquisa um item para consultar anúncios de outros jogadores.</div><div class="toolbar"><a class="btnlink" href="https://weav3r.dev/" target="_blank" rel="noopener noreferrer">Abrir TornW3B ↗</a></div></div>
+  <div class="card wide"><h2>Item Market — anúncios por item</h2><div class="row"><input id="marketItemId" inputmode="numeric" placeholder="Item ID (ex.: 206)"><button onclick="loadItemMarket()">Consultar</button></div><div id="itemmarket" class="empty" style="margin-top:8px">Consulta separada ao Item Market oficial.</div></div>
+  <div class="card wide"><h2>Watchlist de mercado</h2><div class="row"><input id="watchItem" placeholder="Nome ou ID do item"><button onclick="addWatch()">＋</button></div><div id="watchlist" class="list" style="margin-top:8px"></div></div>
+ </div>
+ <div class="notice" style="margin-top:12px">Os preços do TornW3B são agregados e podem ter alguns minutos de atraso. Usa-os como referência; confirma sempre o anúncio no Torn antes de comprar ou alterar preços.</div>
+ <div class="toolbar"><a class="btnlink" href="https://www.torn.com/imarket.php" target="_blank" rel="noopener noreferrer">Abrir Item Market ↗</a></div>
+</section>
+<section id="stocks" class="section">
+ <div class="topline"><div><h1>Stocks</h1><div class="muted">Mercado de ações de Torn City · preços atuais</div></div><button class="primary" onclick="loadStocks()">↻ Atualizar</button></div>
+ <div class="grid">
+  <div class="card"><div class="klabel">Valor atual da carteira</div><div class="kpi" id="stocksPortfolioValue">—</div><div class="tiny" id="stocksPortfolioMeta">A carregar participações…</div></div>
+  <div class="card"><div class="klabel">Ações detidas</div><div class="kpi" id="stocksOwnedCount">—</div><div class="tiny">Empresas em carteira</div></div>
+  <div class="card wide"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h2 style="margin:0">📈 Mercado de ações</h2><div class="tiny">Todas as empresas e o preço atual por ação</div></div><input id="stocksFilter" placeholder="Pesquisar empresa ou ticker…" style="max-width:230px" oninput="renderStocks()"></div><div id="stocksUpdated" class="tiny" style="margin:8px 0">Ainda sem atualização.</div><div id="stocksData" class="list"><div class="empty">Carrega em Atualizar para consultar as ações.</div></div></div>
+  <div class="card wide"><h2>🔮 Estimativa para os próximos 7 dias</h2><div class="muted tiny">Direção provável calculada com o histórico semanal da API oficial, tendência e volatilidade. Não guarda histórico local nem garante o resultado.</div><div class="tiny" id="stocksForecastStatus" style="margin-top:8px">As estimativas são calculadas ao atualizar o mercado.</div></div>
+ </div>
+ <div class="notice" style="margin-top:12px">Fonte: API oficial do Torn. O valor da carteira é calculado com o número de ações detidas × preço atual de mercado; não inclui dividendos futuros nem valor de bónus.</div>
+</section>
+<section id="inventory" class="section">
+ <div class="topline"><div><h1>Inventory</h1><div class="muted">Stock total: inventário + Bazaar</div></div><button class="primary" onclick="loadInventory()">↻</button></div>
+ <div class="card"><div class="inventory-controls"><select id="invCategory" onchange="renderInventory()" aria-label="Tipo de item"><option value="">Todos os tipos</option><option value="Drugs">💊 Drogas</option><option value="Boosters">🥤 Cans (Boosters)</option><option value="Alcohol">🍾 Bottles (Álcool)</option><option value="Candy">🍬 Doces</option><option value="Medical">🩹 Medical</option><option value="Primary">🔫 Primary</option><option value="Secondary">🔫 Secondary</option><option value="Melee">⚔️ Melee</option><option value="Defensive">🛡️ Defensive</option><option value="Temporary">🧨 Temporary</option><option value="Other">📦 Outros</option></select><input id="invFilter" placeholder="⌕  Pesquisar itens..." oninput="renderInventory()"></div><div id="inventoryData"><div class="empty">Carrega a lista completa de itens.</div></div></div>
+</section>
+<section id="chain" class="section">
+ <div class="topline"><div><h1>Chains & Faction</h1><div class="muted">Acompanhamento da Subversive Alliance</div></div><button class="primary" onclick="loadFaction()">↻</button></div>
+ <div class="grid"><div class="card wide"><h2>Chain atual</h2><div id="chainData" class="empty">Requer acesso à API da faction.</div></div><div class="card wide"><h2>Faction</h2><div id="factionData" class="empty">Dados da faction.</div></div></div>
+ <div class="notice" style="margin-top:12px">A API da tua conta pode não ter permissões para dados de faction. Se necessário, será preciso uma key de faction autorizada. A aplicação não contorna permissões.</div>
+</section>
+<section id="travel" class="section">
+ <div class="topline"><div><h1>Travel</h1><div class="muted">Estado da viagem, planeamento e rentabilidade</div></div><button class="primary" onclick="loadTravel()">↻ Atualizar</button></div>
+ <div class="grid">
+  <div class="card wide"><h2>Estado de viagem</h2><div id="travelData" class="empty">Sem dados.</div></div>
+  <div class="card wide">
+   <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin-bottom:3px">🌍 Stocks no estrangeiro</h2><div class="muted">Stock observado nas lojas de cada destino</div></div><button class="primary" onclick="loadTravelStocks()">↻ Atualizar stocks</button></div>
+   <div class="form-grid" style="margin-top:10px">
+    <label>Destino<select id="travelStockCountry" onchange="renderTravelStocks()"><option value="all">Todos os destinos</option><option value="mex">Mexico</option><option value="cay">Cayman Islands</option><option value="can">Canada</option><option value="haw">Hawaii</option><option value="uni">United Kingdom</option><option value="arg">Argentina</option><option value="swi">Switzerland</option><option value="jap">Japan</option><option value="chi">China</option><option value="uae">United Arab Emirates</option><option value="sou">South Africa</option></select></label>
+    <label>Pesquisar artigo<input id="travelStockSearch" placeholder="Nome ou Item ID" oninput="renderTravelStocks()"></label>
+   </div>
+   <div id="travelStocksStatus" class="tiny" style="margin:8px 0">Ainda não foram consultados stocks.</div>
+   <div id="travelStocksData" class="list"><div class="empty">Carrega em “Atualizar stocks” para consultar os dados públicos.</div></div>
+   <div class="tiny" style="margin-top:10px">Fonte: Torn Tracker Open Data (dados comunitários, licença CC BY 4.0). Quantidades e preços podem estar desatualizados; a idade da observação e o número de reportes são apresentados quando disponíveis. Não é uma previsão garantida de stock.</div>
+  </div>
+  <div class="card wide">
+   <h2>📈 Oportunidade de viagem</h2>
+   <div class="muted" style="margin-bottom:8px">Compara o custo de compra no destino com o preço de venda que introduzires. O resultado é uma estimativa, não uma cotação automática do Market.</div>
+   <div class="form-grid">
+    <label>Artigo<select id="travelOppItem" onchange="updateTravelOpportunity()"><option value="">Seleciona um artigo com stock</option></select></label>
+    <label>Unidades a transportar<input id="travelOppQty" type="number" min="0" step="1" inputmode="numeric" value="1" oninput="updateTravelOpportunity()"></label>
+    <label>Preço de venda estimado / unidade ($)<input id="travelOppSell" type="number" min="0" step="1" inputmode="numeric" placeholder="Introduz o preço" oninput="updateTravelOpportunity()"></label>
+    <label>Duração total da viagem (horas)<input id="travelOppHours" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Ex.: 5" oninput="updateTravelOpportunity()"></label>
+   </div>
+   <div class="data-panel" style="margin-top:12px"><div class="data-tile"><div class="data-label">Custo de compra</div><div class="data-value" id="travelOppCost">—</div></div><div class="data-tile"><div class="data-label">Lucro estimado</div><div class="data-value" id="travelOppProfit">—</div></div><div class="data-tile"><div class="data-label">Lucro por hora</div><div class="data-value" id="travelOppPerHour">—</div></div><div class="data-tile"><div class="data-label">Stock disponível</div><div class="data-value" id="travelOppStock">—</div></div></div>
+   <div class="tiny" id="travelOppNote" style="margin-top:8px">Seleciona um artigo no stock para começar.</div>
+  </div>
+  <div class="card wide">
+   <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin-bottom:3px">Torn Travel Planner</h2><div class="muted">Planeamento avançado de rotas e horários</div></div><a class="primary" href="https://www.torntravel.com/" target="_blank" rel="noopener noreferrer">Abrir Planner ↗</a></div>
+   <div class="tiny" style="margin-top:8px">Atalho externo opcional. O Command Center não envia a tua API key para esse site.</div>
+  </div>
+  <div class="card wide">
+   <h2>Calculadora rápida de viagem</h2>
+   <div class="muted" style="margin-bottom:12px">Simula uma compra e venda. Os valores são teus — não são preços ou stocks obtidos automaticamente.</div>
+   <div class="form-grid">
+    <label>Destino<select id="travelCalcDestination" onchange="saveTravelCalc()"><option value="Mexico">Mexico</option><option value="Cayman Islands">Cayman Islands</option><option value="Canada">Canada</option><option value="Hawaii">Hawaii</option><option value="United Kingdom">United Kingdom</option><option value="Argentina">Argentina</option><option value="Switzerland">Switzerland</option><option value="Japan">Japan</option><option value="China">China</option><option value="United Arab Emirates">United Arab Emirates</option><option value="South Africa">South Africa</option></select></label>
+    <label>Tipo de artigo<select id="travelCalcType" onchange="saveTravelCalc()"><option value="Plushie">Plushies</option><option value="Flower">Flowers</option><option value="Drug">Drugs</option><option value="Other">Other</option></select></label>
+    <label>Capacidade (unidades)<input id="travelCalcCapacity" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 25" oninput="saveTravelCalc()"></label>
+    <label>Preço de compra / unidade ($)<input id="travelCalcBuy" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="saveTravelCalc()"></label>
+    <label>Preço de venda / unidade ($)<input id="travelCalcSell" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="saveTravelCalc()"></label>
+    <label>Duração total da viagem (horas)<input id="travelCalcHours" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Ex.: 5" oninput="saveTravelCalc()"></label>
+   </div>
+   <div class="data-panel" style="margin-top:14px">
+    <div class="data-tile"><div class="data-label">Investimento</div><div class="data-value" id="travelCalcCost">$0</div></div>
+    <div class="data-tile"><div class="data-label">Lucro estimado</div><div class="data-value" id="travelCalcProfit">$0</div></div>
+    <div class="data-tile"><div class="data-label">Lucro por hora</div><div class="data-value" id="travelCalcPerHour">—</div></div>
+    <div class="data-tile"><div class="data-label">ROI</div><div class="data-value" id="travelCalcRoi">—</div></div>
+   </div>
+   <div class="tiny" style="margin-top:8px">Cálculo: capacidade × (preço de venda − preço de compra). Não inclui taxas, alterações de preço, limites de stock ou custos adicionais de viagem.</div>
+  </div>
+ </div>
+</section>
+<section id="players" class="section">
+ <div class="topline"><div><h1>Players & Mug Watch</h1><div class="muted">Lista pessoal de jogadores a acompanhar</div></div></div>
+ <div class="card"><div class="row"><input id="playerId" placeholder="Player ID"><button class="primary" onclick="addPlayer()">Seguir</button></div><div id="playersList" class="list" style="margin-top:10px"></div></div>
+ <div class="notice" style="margin-top:12px">A watchlist guarda IDs e notas neste dispositivo. Só serão mostrados sinais públicos disponibilizados pela API. O dinheiro que um jogador transporta não é informação pública garantida e não será inventado.</div>
+</section>
+
+<section id="targets" class="section">
+ <div class="topline"><div><h1>Target Finder</h1><div class="muted">Duas classificações independentes: Mug e War</div></div><button class="primary" onclick="renderTargets()">↻</button></div>
+ <div class="notice">As prioridades são classificações de triagem, não probabilidades de sucesso. Não inferimos dinheiro transportado. Stats só contam como spy/estimativa quando a fonte e a data forem registadas.</div>
+ <div class="card" style="margin-top:12px"><h2>Pesquisar jogadores</h2><div class="row"><input id="targetSearchName" placeholder="Nome do jogador no Torn"><button class="primary" onclick="searchTargets()">Pesquisar</button></div><div class="tiny" style="margin-top:7px">Pesquisa pública oficial do Torn (até 25 resultados). Adiciona o jogador à ficha para o classificares separadamente em Mug e War.</div><div id="targetSearchResults" class="list" style="margin-top:8px"></div></div>
+ <div class="card" style="margin-top:12px">
+  <h2>Adicionar jogador</h2>
+  <div class="grid">
+   <div><label>Player ID</label><input id="targetId" inputmode="numeric" placeholder="Ex.: 123456"></div>
+   <div><label>Nome (opcional)</label><input id="targetName" placeholder="Nome no Torn"></div>
+   <div><label>Prioridade Mug</label><select id="targetMug"><option value="0">Não classificado</option><option value="1">1 — Baixa</option><option value="2">2 — Moderada</option><option value="3">3 — Média</option><option value="4">4 — Alta</option><option value="5">5 — Muito alta</option></select></div>
+   <div><label>Prioridade War</label><select id="targetWar"><option value="0">Não classificado</option><option value="1">1 — Baixa</option><option value="2">2 — Moderada</option><option value="3">3 — Média</option><option value="4">4 — Alta</option><option value="5">5 — Muito alta</option></select></div>
+   <div><label>Battle stats (opcional)</label><input id="targetStats" placeholder="Estimativa spy, se conhecida"></div>
+   <div><label>Fonte / data dos stats</label><input id="targetSource" placeholder="Ex.: TornStats · 16/12/2026"></div>
+   <div class="wide" style="grid-column:1/-1"><label>Notas</label><input id="targetNotes" placeholder="Contexto, observações, histórico..."></div>
+  </div>
+  <div class="toolbar"><button class="primary" onclick="addTarget()">＋ Guardar target</button><button onclick="clearTargetForm()">Limpar</button></div>
+ </div>
+ <div class="grid" style="margin-top:12px">
+  <div class="card wide"><h2>🎭 Mug targets</h2><div class="tiny">Ordenados pela prioridade Mug. Não representa dinheiro disponível nem garante oportunidade.</div><div id="mugTargets" class="list" style="margin-top:8px"></div></div>
+  <div class="card wide"><h2>⚔️ War targets</h2><div class="tiny">Ordenados pela prioridade War. Usa stats e contexto da guerra para avaliar cada alvo.</div><div id="warTargets" class="list" style="margin-top:8px"></div></div>
+ </div>
+</section>
+<section id="loot" class="section">
+ <div class="topline"><div><h1>NPCs & Loot Rangers</h1><div class="muted">Loot levels, próximos ataques e coordenação</div></div><button class="primary" onclick="loadLoot()">↻ Atualizar</button></div>
+ <div class="card"><h2>🛡 Loot Rangers</h2><p class="muted">Acompanhar o estado dos NPCs e preparar os ataques coordenados. Os horários planeados e a ordem de ataque são publicados pela comunidade Loot Rangers.</p><div class="toolbar"><a class="btnlink primary" href="https://discord.gg/lootrangers" target="_blank" rel="noopener noreferrer">Loot Rangers Discord ↗</a><a class="btnlink" href="https://www.torn.com/forums.php#/p=threads&f=61&t=16270372&b=0&a=0" target="_blank" rel="noopener noreferrer">Guia NPC ↗</a><a class="btnlink" href="https://torn.report/loot/timer" target="_blank" rel="noopener noreferrer">Torn.Report ↗</a><a class="btnlink" href="https://tornstats.com/loot" target="_blank" rel="noopener noreferrer">TornStats Loot ↗</a></div></div>
+ <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h2>⏱ NPC Loot Tracker</h2><span id="lootUpdated" class="tiny">Ainda sem atualização</span></div><div class="card" style="margin:10px 0;background:var(--panel2)"><h3 style="margin:0 0 8px">🔔 Alarmes de Loot</h3><div class="tiny" style="margin-bottom:8px">Escolhe os níveis e os NPCs que queres acompanhar. As preferências ficam guardadas neste dispositivo.</div><div id="lootLevelAlarmSettings"></div><div class="divider" style="height:1px;background:var(--line);margin:10px 0"></div><div class="row" style="justify-content:space-between;align-items:center"><strong>NPCs acompanhados</strong><button onclick="toggleAllLootNpcs()">Ativar/desativar todos</button></div><div id="lootNpcAlarmSettings" class="list" style="margin-top:6px"><div class="tiny">Os NPCs disponíveis aparecem aqui depois de atualizar os loot timers.</div></div></div><div id="lootData" class="list"><div class="empty">Configura uma TornStats API Key em APIs para carregar os timers aqui, ou abre um dos timers públicos.</div></div><div class="tiny" style="margin-top:8px">Mostra os tempos previstos para cada loot level. Os timers são estimativas e podem mudar após ataques.</div></div>
+ <div class="notice" style="margin-top:12px">A integração usa o endpoint de loot documentado pelo TornStats. A agenda de ataques planeados do Loot Rangers não é a mesma coisa que os loot timers; não vou apresentar horários planeados sem uma fonte de dados confirmada.</div>
+</section>
+<section id="calendar" class="section">
+ <div class="topline"><div><h1>Eventos Torn</h1><div class="muted">Próximos eventos, em lista simples</div></div><button class="primary" onclick="loadTornEvents(true)">↻ Atualizar</button></div>
+ <div class="card">
+  <div class="row" style="gap:10px;flex-wrap:wrap">
+   <div style="flex:1;min-width:130px"><label for="eventsFrom">De</label><input id="eventsFrom" type="date" onchange="renderTornEvents()"></div>
+   <div style="flex:1;min-width:130px"><label for="eventsTo">Até</label><input id="eventsTo" type="date" onchange="renderTornEvents()"></div>
+  </div>
+  <div class="toolbar"><button onclick="setEventRange(30)">30 dias</button><button onclick="setEventRange(90)">90 dias</button><button onclick="setEventRange(180)">6 meses</button><a class="btnlink" href="https://www.torn.com/calendar.php" target="_blank" rel="noopener noreferrer">Calendário oficial ↗</a></div>
+  <div class="row" style="justify-content:space-between;margin:8px 0"><strong>Próximos eventos</strong><span id="eventsStatus" class="tiny">A carregar eventos…</span></div>
+  <div id="tornEventsList" class="list"><div class="empty">A carregar calendário Torn…</div></div>
+  <div class="tiny" style="margin-top:10px">Fonte: calendário público Torn.ing. Datas e horas apresentadas em TCT (horário do Torn). <a href="https://www.torn.ing/calendar" target="_blank" rel="noopener noreferrer">Ver calendário completo</a>.</div>
+ </div>
+</section>
+<section id="connections" class="section">
+ <div class="topline"><div><h1>API Connections</h1><div class="muted">Serviços externos e autenticação</div></div></div>
+ <div class="notice">A API Key principal do Torn já está configurada em Mais → API Key. YATA e TornW3B usam uma API Key do Torn para autenticação nos respetivos sites; não precisas de guardar uma segunda chave aqui. Por segurança, esta aplicação não envia automaticamente a tua chave para serviços externos: abre o serviço e autentica-te lá com a mesma chave.</div>
+ <div class="card" style="margin-top:12px">
+  <h2>Torn API</h2><span class="pill ok">Ligação implementada</span><p class="tiny">A key principal é configurada em More → API Key. É guardada localmente e enviada diretamente para api.torn.com.</p>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h2>TornStats — Spy Reports</h2><p class="muted">A mesma chave TornStats é usada para os spy reports e NPC Loot. Só são feitas consultas GET de leitura.</p><label for="tsUrl">Link / API base URL (opcional)</label><input id="tsUrl" type="url" placeholder="https://www.tornstats.com/"><label for="tsKey">TornStats API Key</label><input id="tsKey" type="password" placeholder="TornStats API key"><div class="toolbar"><button onclick="openSavedApi('tsUrl')">Abrir link ↗</button><button class="primary" onclick="saveExternalApis()">Guardar ligações</button></div><div id="tornstatsStatus" class="tiny">Configuração guardada localmente, integração ainda não ativa.</div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h2>FFScouter — Battle Stats Estimator</h2>
+  <p class="muted">Estimativa pública das Battle Stats totais. Requer uma Torn API Key registada em FFScouter. Usa uma chave separada da chave principal do Command Center; fica guardada apenas neste dispositivo.</p>
+  <label for="ffKey">Torn API Key registada no FFScouter</label><input id="ffKey" type="password" autocomplete="off" placeholder="Cola aqui a key registada no FFScouter">
+  <div class="toolbar"><button class="primary" onclick="saveExternalApis()">Guardar configuração</button><a class="btnlink" href="https://ffscouter.com/" target="_blank" rel="noopener noreferrer">Registar / gerir key ↗</a><a class="btnlink" href="https://ffscouter.com/about" target="_blank" rel="noopener noreferrer">Como funciona ↗</a></div>
+  <div id="ffStatus" class="tiny">A key FFScouter não é enviada até pedires uma estimativa num jogador.</div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h2>Torn Intel / CAT Script — Enemy Loadouts</h2>
+  <p class="muted">Mostra armas, armaduras, slots, mods, bonuses e build detetada a partir de loadouts observados em combates. Os dados podem estar desatualizados e a funcionalidade Enemy Loadouts é exclusiva de facções Pro.</p>
+  <div class="toolbar"><a class="btnlink primary" href="https://torn-intel.com/" target="_blank" rel="noopener noreferrer">Abrir Torn Intel ↗</a><a class="btnlink" href="https://www.torn.com/forums.php?f=67&t=16537021" target="_blank" rel="noopener noreferrer">CAT Script / anúncio ↗</a></div>
+  <div class="tiny">A aplicação inclui acesso contextual por target, mas não consulta diretamente os loadouts: não encontrei API pública documentada para essa operação.</div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h2>YATA</h2><p class="muted">Autentica-te no YATA com a mesma API Key do Torn que já guardaste nesta aplicação. Não é necessária uma segunda chave.</p><div class="toolbar"><a class="btnlink primary" href="https://yata.yt/" target="_blank" rel="noopener noreferrer">Abrir YATA ↗</a></div><div id="yataStatus" class="tiny">Usa a tua Torn API Key no ecrã de login do YATA.</div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h2>Weav3r / TornW3B</h2><p class="muted">Para registar a tua Bazaar no TornW3B, entra com a mesma API Key do Torn. O serviço requer permissões de profile e bazaar; a tua chave Full já inclui essas permissões.</p><div class="toolbar"><a class="btnlink primary" href="https://weav3r.dev/" target="_blank" rel="noopener noreferrer">Abrir TornW3B ↗</a></div><div id="weav3rStatus" class="tiny">Usa a tua Torn API Key no ecrã de login do TornW3B.</div>
+ </div>
+ <div class="card" style="margin-top:12px"><h2>Outra API</h2><label for="customApiName">Nome do serviço</label><input id="customApiName" placeholder="Ex.: serviço de preços"><label for="customApiUrl">Link / API URL</label><input id="customApiUrl" type="url" placeholder="https://..."><div class="toolbar"><button class="primary" onclick="saveCustomApi()">Guardar serviço</button><button onclick="openSavedApi('customApiUrl')">Abrir link ↗</button></div><div id="customApiStatus" class="tiny">Ainda sem serviço personalizado.</div></div>
+</section>
+<section id="more" class="section">
+ <div class="topline"><div><h1>Mais ferramentas</h1><div class="muted">Utilitários e configuração</div></div></div>
+ <div class="card" style="margin-bottom:12px">
+  <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🔔 Notificações</h2><span class="pill">Preferências</span></div>
+  <p class="muted">Ativa ou desativa cada alerta individualmente. As escolhas ficam guardadas neste dispositivo.</p>
+  <div class="row" style="justify-content:space-between;margin:12px 0;padding:10px;background:var(--panel2);border-radius:10px"><strong>Ativar todas</strong><input id="notifyMaster" type="checkbox" checked style="width:22px;height:22px" onchange="toggleAllNotifications(this.checked)"></div>
+  <div id="notificationSettings" class="list"></div>
+  <div class="card" style="margin-top:12px;background:var(--panel2)">
+   <h3 style="margin:0 0 8px">⚙️ Monitorização automática</h3>
+   <label class="row" style="justify-content:space-between"><span>Verificar recursos automaticamente enquanto a página está aberta</span><input id="alarmMonitorEnabled" type="checkbox" checked style="width:20px;height:20px" onchange="saveAlarmMonitorSettings()"></label>
+   <label for="alarmPollSeconds">Frequência de verificação</label><select id="alarmPollSeconds" onchange="saveAlarmMonitorSettings()"><option value="30">30 segundos</option><option value="60" selected>1 minuto</option><option value="120">2 minutos</option><option value="300">5 minutos</option></select>
+   <label for="lifeAlertThreshold">Avisar quando a vida estiver abaixo de</label><select id="lifeAlertThreshold" onchange="saveAlarmMonitorSettings()"><option value="100">100% do máximo (qualquer perda)</option><option value="90">90% do máximo</option><option value="75">75% do máximo</option><option value="50">50% do máximo</option></select>
+   <label for="boosterAlertThreshold">Avisar quando o cooldown de Booster ficar abaixo de</label><select id="boosterAlertThreshold" onchange="saveAlarmMonitorSettings()"><option value="24">24 horas (assim que descer do máximo)</option><option value="18">18 horas</option><option value="12">12 horas</option><option value="6">6 horas</option><option value="3">3 horas</option><option value="1">1 hora</option><option value="0">Só quando estiver disponível</option></select>
+   <div class="tiny">O aviso é disparado uma vez quando o tempo restante atravessa o limite escolhido. O aviso de cooldown concluído continua separado.</div>
+   <label class="row" style="justify-content:space-between"><span>Som nos avisos (quando permitido)</span><input id="alarmSoundEnabled" type="checkbox" style="width:20px;height:20px" onchange="saveAlarmMonitorSettings()"></label>
+   <label class="row" style="justify-content:space-between"><span>Vibração (quando suportada)</span><input id="alarmVibrateEnabled" type="checkbox" checked style="width:20px;height:20px" onchange="saveAlarmMonitorSettings()"></label>
+   <div id="alarmMonitorStatus" class="tiny">A monitorização começa depois de ligares a API.</div>
+  </div>
+  <div class="card" style="margin-top:12px;background:var(--panel2)">
+   <h3 style="margin:0 0 8px">⚔️ Agendar próxima guerra</h3>
+   <p class="tiny">Define a data/hora de início. O Command Center prepara avisos às 48h, 6h, 1h e no início. Os avisos são verificados enquanto esta página estiver aberta.</p>
+   <label for="warStartAt">Início da guerra (hora local)</label><input id="warStartAt" type="datetime-local">
+   <div class="toolbar"><button class="primary" onclick="saveWarSchedule()">Guardar horário</button><button onclick="clearWarSchedule()">Limpar</button></div>
+   <div id="warScheduleStatus" class="tiny">Ainda não foi agendada uma guerra.</div>
+  </div>
+  <div class="toolbar"><button class="primary" onclick="requestNotificationPermission()">Permitir notificações no Android</button><button onclick="testNotification()">Testar notificação</button></div>
+  <div id="notificationPermissionStatus" class="tiny">Estado das notificações do browser por verificar.</div>
+  <div class="notice" style="margin-top:10px">Limitação importante: como estás a abrir um HTML local por content://, o browser pode bloquear Notifications e Service Workers. Mesmo quando a permissão funciona, os avisos agendados só são verificados enquanto a página está aberta; não há execução garantida com a app fechada.</div>
+ </div>
+ <div class="card">
+  <h2>API Key do Torn</h2>
+  <div class="notice">A tua API Key é uma credencial revogável: podes consultá-la, apagá-la ou gerar outra nas definições do Torn. Fica guardada apenas neste browser/dispositivo e é enviada diretamente para api.torn.com. Usa permissões adequadas e evita partilhar o dispositivo.</div>
+  <label for="apiKey">API Key (visível)</label><div class="row"><input id="apiKey" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Cola aqui a tua Torn API Key" style="flex:1;min-width:0"><button type="button" onclick="toggleKeyVisibility()" id="toggleKeyBtn">Ocultar</button></div>
+  <div class="row" style="margin-top:10px"><button class="primary" onclick="saveKey()">Guardar & ligar</button><button onclick="forgetKey()">Apagar key</button></div>
+  <div id="keyInfo" class="tiny" style="margin-top:10px">A key não é enviada para nenhum servidor desta aplicação; os pedidos são feitos diretamente à API do Torn.</div>
+ </div>
+ <div class="card" style="margin-top:12px"><h2>Estado dos módulos</h2><div id="moduleStatus" class="list"></div></div>
+ <div class="card" style="margin-top:12px"><h2>Exportar dados locais</h2><p class="muted">Exporta watchlists e preferências para backup. A API Key não é incluída.</p><button onclick="exportData()">Exportar backup JSON</button><label>Importar backup</label><input type="file" id="importFile" accept="application/json" onchange="importData(event)"></div>
+ <div class="card" style="margin-top:12px"><h2>Limitações importantes</h2><ul class="muted"><li>Uma PWA não garante verificações contínuas quando está totalmente fechada.</li><li>Notificações fiáveis em background podem exigir um serviço externo; esta versão atualiza quando abres ou atualizas a app.</li><li>Algumas áreas exigem permissões específicas na API key.</li><li>Os dados externos podem ter cache e limites de pedidos.</li></ul></div>
+</section>
+</main>
+<nav>
+ <button class="active" data-tab="home" onclick="showTab('home')"><span class="ico">⌂</span>Home</button>
+ <button data-tab="city" onclick="showTab('city')"><span class="ico">🏙</span>City</button>
+ <button data-tab="market" onclick="showTab('market')"><span class="ico">◈</span>Market</button>
+ <button data-tab="stocks" onclick="showTab('stocks')"><span class="ico">📈</span>Stocks</button>
+ <button data-tab="inventory" onclick="showTab('inventory')"><span class="ico">🎒</span>Items</button>
+ <button data-tab="chain" onclick="showTab('chain')"><span class="ico">⛓</span>Faction</button>
+ <button data-tab="travel" onclick="showTab('travel')"><span class="ico">✈</span>Travel</button>
+ <button data-tab="players" onclick="showTab('players')"><span class="ico">◎</span>Players</button>
+ <button data-tab="targets" onclick="showTab('targets')"><span class="ico">🎯</span>Targets</button>
+ <button data-tab="loot" onclick="showTab('loot')"><span class="ico">🛡</span>Loot</button>
+ <button data-tab="calendar" onclick="showTab('calendar')"><span class="ico">📅</span>Eventos</button>
+ <button data-tab="connections" onclick="showTab('connections')"><span class="ico">🔌</span>APIs</button>
+ <button data-tab="more" onclick="showTab('more')"><span class="ico">☰</span>More</button>
+</nav>
+<script>
+'use strict';
+const API='https://api.torn.com/v2';
+let key=localStorage.getItem('tcc_api_key')||'';
+let cache={stocks:null,userStocks:null,stockForecasts:{},inventory:[],inventoryRaw:null,bazaar:null,itemmarket:null,publicBazaar:{},itemCatalog:null,chain:null,faction:null,travel:null,travelStocks:null,travelStockRows:[],bars:null,profile:null};
+let keyRejected=false;
+const readJSON=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(k)||'')}catch{return fallback}};
+let local={watchlist:readJSON('tcc_watchlist',[]),players:readJSON('tcc_players',[]),targets:readJSON('tcc_targets',[])};
+let targetSearchCache={};
+const NOTIFICATION_GROUPS=[
+ {title:'⚔️ Faction & War',items:[['war_announce','Guerra anunciada'],['war_48h','Guerra — 48 horas antes'],['war_6h','Guerra — 6 horas antes'],['war_1h','Guerra — 1 hora antes'],['war_start','Início da guerra'],['war_attack','Ataque recebido / atividade na guerra']]},
+ {title:'⚡ Estado do jogador',items:[['energy_full','Energia cheia'],['nerve_full','Nerve cheio'],['happy_full','Happy cheio'],['life_low','Vida abaixo do máximo'],['booster_soon','Booster — cooldown abaixo do limite'],['cooldown_done','Cooldown concluído']]},
+ {title:'⛓ Chain & Faction',items:[['chain_end','Chain perto do fim'],['chain_bonus','Bónus / marco de chain'],['faction_event','Evento da faction']]},
+ {title:'💰 Mercado & Bazaar',items:[['market_price','Alerta de preço no Market'],['market_opportunity','Oportunidade de compra/venda'],['bazaar_sale','Venda no Bazaar'],['bazaar_change','Alteração no Bazaar']]},
+ {title:'✈️ Travel & Players',items:[['travel_return','Regresso de viagem'],['travel_stock','Stock / oportunidade no estrangeiro'],['watchlist_online','Jogador da watchlist online'],['watchlist_change','Alteração num jogador seguido']]},
+ {title:'🛡 NPC & Loot',items:[['npc_spawn','NPC disponível'],['loot_ready','Loot disponível'],['loot_level','Novo nível de loot']]}
+];
+let notificationPrefs=readJSON('tcc_notification_prefs',null)||Object.fromEntries(NOTIFICATION_GROUPS.flatMap(g=>g.items.map(([id])=>[id,true])));
+function saveNotificationPrefs(){localStorage.setItem('tcc_notification_prefs',JSON.stringify(notificationPrefs));renderNotificationSettings()}
+function renderNotificationSettings(){const root=$('notificationSettings');if(!root)return;root.innerHTML=NOTIFICATION_GROUPS.map(g=>`<div class="data-group"><div class="data-group-title">${g.title}</div>${g.items.map(([id,label])=>`<label class="row" style="justify-content:space-between;margin:0;padding:7px 0;border-top:1px solid var(--line)"><span>${label}</span><input type="checkbox" style="width:20px;height:20px" ${notificationPrefs[id]!==false?'checked':''} onchange="setNotificationPref('${id}',this.checked)"></label>`).join('')}</div>`).join('');const master=$('notifyMaster');if(master){const vals=Object.values(notificationPrefs);master.checked=vals.length>0&&vals.every(Boolean);master.indeterminate=vals.some(Boolean)&&!master.checked}updateNotificationPermissionStatus()}
+function setNotificationPref(id,value){notificationPrefs[id]=!!value;localStorage.setItem('tcc_notification_prefs',JSON.stringify(notificationPrefs));const master=$('notifyMaster');if(master){const vals=Object.values(notificationPrefs);master.checked=vals.every(Boolean);master.indeterminate=vals.some(Boolean)&&!master.checked}}
+function toggleAllNotifications(value){Object.keys(notificationPrefs).forEach(id=>notificationPrefs[id]=!!value);localStorage.setItem('tcc_notification_prefs',JSON.stringify(notificationPrefs));renderNotificationSettings()}
+function updateNotificationPermissionStatus(){const el=$('notificationPermissionStatus');if(!el)return;if(!('Notification'in window)){el.textContent='Este contexto ('+location.protocol+') não disponibiliza a API de notificações. Abre o HTML num browser/origem suportada.';return}el.textContent='Permissão do browser: '+({granted:'permitidas',denied:'bloqueadas',default:'ainda não autorizadas'}[Notification.permission]||Notification.permission)+' · origem: '+location.protocol+' (notificações podem exigir HTTPS/localhost).'}
+async function requestNotificationPermission(){if(!('Notification'in window)){toast('Este browser não suporta notificações.');return}try{const p=await Notification.requestPermission();updateNotificationPermissionStatus();toast(p==='granted'?'Notificações permitidas neste browser.':p==='denied'?'Permissão bloqueada nas definições do browser.':'Permissão não concedida.')}catch(e){toast('Não foi possível pedir permissão: '+e.message)}}
+function testNotification(){if(!('Notification'in window)||Notification.permission!=='granted'){toast('Primeiro permite as notificações.');return}new Notification('Torn Command Center',{body:'Notificação de teste. As preferências estão configuradas.'})}
+
+
+// Central alarm monitor. It polls only while this HTML is open; browser/Android may suspend it in background.
+let alarmMonitorTimer=null;
+let alarmMonitorPrefs=Object.assign({enabled:true,interval:60,lifeThreshold:100,boosterThresholdHours:24,sound:false,vibrate:true},readJSON('tcc_alarm_monitor_prefs',{}));
+function saveAlarmMonitorSettings(){alarmMonitorPrefs={enabled:!!$('alarmMonitorEnabled')?.checked,interval:Number($('alarmPollSeconds')?.value)||60,lifeThreshold:Number($('lifeAlertThreshold')?.value)||100,boosterThresholdHours:Number($('boosterAlertThreshold')?.value??24),sound:!!$('alarmSoundEnabled')?.checked,vibrate:!!$('alarmVibrateEnabled')?.checked};localStorage.setItem('tcc_alarm_monitor_prefs',JSON.stringify(alarmMonitorPrefs));startAlarmMonitor();}
+function loadAlarmMonitorSettings(){if($('alarmMonitorEnabled'))$('alarmMonitorEnabled').checked=alarmMonitorPrefs.enabled!==false;if($('alarmPollSeconds'))$('alarmPollSeconds').value=String(alarmMonitorPrefs.interval||60);if($('lifeAlertThreshold'))$('lifeAlertThreshold').value=String(alarmMonitorPrefs.lifeThreshold||100);if($('boosterAlertThreshold'))$('boosterAlertThreshold').value=String(alarmMonitorPrefs.boosterThresholdHours??24);if($('alarmSoundEnabled'))$('alarmSoundEnabled').checked=!!alarmMonitorPrefs.sound;if($('alarmVibrateEnabled'))$('alarmVibrateEnabled').checked=alarmMonitorPrefs.vibrate!==false;}
+function playAlarmFeedback(){if(alarmMonitorPrefs.vibrate&&navigator.vibrate)try{navigator.vibrate([180,80,180])}catch{}if(alarmMonitorPrefs.sound){try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(c.currentTime+.22);o.onended=()=>c.close()}}catch{}}}
+function sendTccNotice(id,title,body){if(notificationPrefs[id]===false)return;playAlarmFeedback();try{if('Notification'in window&&Notification.permission==='granted')new Notification(title,{body,tag:'tcc-'+id,renotify:true});else toast(title+' — '+body)}catch(e){toast(title+' — '+body)}}
+function alertState(keyName,active,id,title,body,firstSample=true){const states=readJSON('tcc_alarm_states',{}),prior=states[keyName];if(active&&prior!==true&&(prior!==undefined||firstSample))sendTccNotice(id,title,body);states[keyName]=!!active;localStorage.setItem('tcc_alarm_states',JSON.stringify(states));}
+function evaluateResourceAlerts(){const bars=cache.bars?.bars||cache.bars||{},cd=cache.cooldowns?.cooldowns||cache.cooldowns||{};for(const k of ['energy','nerve','happy']){const b=bars[k];if(!b)continue;const cur=Number(b.current),max=Number(b.maximum);if(!Number.isFinite(cur)||!Number.isFinite(max)||max<=0)continue;alertState('bar_'+k,cur>=max,k+'_full',k==='energy'?'Energia cheia':k==='nerve'?'Nerve cheio':'Happy cheio',`Recurso completo: ${cur}/${max}.`)}
+ const life=bars.life;if(life){const cur=Number(life.current),max=Number(life.maximum);if(Number.isFinite(cur)&&Number.isFinite(max)&&max>0){const threshold=max*Number(alarmMonitorPrefs.lifeThreshold||100)/100;const low=cur<threshold;alertState('life_below_threshold',low,'life_low','Vida abaixo do máximo',`A tua vida está em ${cur}/${max} (${Math.round(cur/max*100)}%).`);}}
+ for(const k of ['drug','medical','booster']){if(cd[k]==null)continue;const sec=Number(cd[k]);if(!Number.isFinite(sec))continue;if(k==='booster'){const threshold=Math.max(0,Number(alarmMonitorPrefs.boosterThresholdHours??24))*3600;const soon=threshold>0&&sec>0&&sec<=threshold;alertState('booster_below_threshold',soon,'booster_soon','Cooldown de Booster abaixo do limite',`Faltam ${formatClock(sec)} para o Booster ficar disponível.`);}alertState('cd_'+k,sec<=0,'cooldown_done',({drug:'Drug',medical:'Medical',booster:'Booster'})[k]+' cooldown terminado','Já podes voltar a usar este recurso.',false);}}
+async function alarmMonitorTick(){if(!key)return;const [b,c]=await Promise.all([safe('/user/bars'),safe('/user/cooldowns')]);if(!b._error){cache.bars=b.bars||b;buildResourceTimers()}if(!c._error)cache.cooldowns=c;if(!b._error||!c._error)evaluateResourceAlerts();checkWarReminders();checkLootAlarms();const el=$('alarmMonitorStatus');if(el)el.textContent='Monitorização ativa · última verificação '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit','second':'2-digit'})+' · enquanto esta página estiver aberta.';}
+function startAlarmMonitor(){if(alarmMonitorTimer)clearInterval(alarmMonitorTimer);const el=$('alarmMonitorStatus');if(alarmMonitorPrefs.enabled===false){if(el)el.textContent='Monitorização automática desligada.';return}if(!key){if(el)el.textContent='Liga a API do Torn para iniciar a monitorização.';return}const ms=Math.max(30,Number(alarmMonitorPrefs.interval)||60)*1000;alarmMonitorTick();alarmMonitorTimer=setInterval(alarmMonitorTick,ms);if(el)el.textContent='Monitorização ativa · intervalo '+Math.round(ms/1000)+' segundos.';}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&alarmMonitorPrefs.enabled!==false)alarmMonitorTick()});
+
+let warCheckTimer=null;
+function warSchedule(){return readJSON('tcc_war_schedule',null)}
+function renderWarSchedule(){const s=warSchedule(),el=$('warScheduleStatus'),input=$('warStartAt');if(!el)return;if(s?.start){if(input)input.value=s.start;const dt=new Date(s.start);el.textContent='Guerra agendada para '+dt.toLocaleString('pt-PT')+' · Alertas: 48h, 6h, 1h e início.'}else el.textContent='Ainda não foi agendada uma guerra.'}
+function saveWarSchedule(){const v=$('warStartAt')?.value;if(!v){toast('Escolhe a data e hora de início da guerra.');return}const dt=new Date(v);if(!Number.isFinite(dt.getTime())||dt.getTime()<=Date.now()){toast('A data da guerra tem de estar no futuro.');return}localStorage.setItem('tcc_war_schedule',JSON.stringify({start:dt.toISOString(),created:new Date().toISOString()}));renderWarSchedule();checkWarReminders();toast('Horário da guerra guardado neste dispositivo.')}
+function clearWarSchedule(){localStorage.removeItem('tcc_war_schedule');localStorage.removeItem('tcc_war_fired');if($('warStartAt'))$('warStartAt').value='';renderWarSchedule();toast('Horário da guerra removido.')}
+function checkWarReminders(){const s=warSchedule();if(!s?.start)return;const start=new Date(s.start).getTime(),now=Date.now(),left=start-now;if(left<0){renderWarSchedule();return}const fired=readJSON('tcc_war_fired',{});const alerts=[['war_48h',48*3600000,'Guerra daqui a 48 horas','Está na altura de começar a preparar o stack de energia.'],['war_6h',6*3600000,'Guerra daqui a 6 horas','Última preparação do stack de energia.'],['war_1h',3600000,'Guerra daqui a 1 hora','A guerra está quase a começar. Prepara-te!'],['war_start',0,'A guerra começou!','É hora de entrar em ação.']];for(const [id,ms,title,body] of alerts){if(left<=ms&&!fired[id]&&left>=-5*60000){sendTccNotice(id,title,body);fired[id]=true;localStorage.setItem('tcc_war_fired',JSON.stringify(fired))}}}
+function startWarReminderChecks(){renderWarSchedule();if(warCheckTimer)clearInterval(warCheckTimer);checkWarReminders();warCheckTimer=setInterval(checkWarReminders,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkWarReminders()})}
+
+let externalApis=readJSON('tcc_external_apis',{tsUrl:'',tsKey:'',ffKey:'',customApiName:'',customApiUrl:''});
+const $=id=>document.getElementById(id);
+let toastTimer;
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',3000)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function money(n){const v=Number(n);return n==null||!Number.isFinite(v)?'—':'$'+v.toLocaleString('en-US')}
+function first(o,paths){for(const p of paths){let v=o;for(const k of p.split('.'))v=v?.[k];if(v!==undefined&&v!==null)return v}return null}
+const FIELD_META={
+ destination:['📍','Destino'],method:['✈️','Meio de transporte'],departed_at:['🛫','Partida'],arrival_at:['🛬','Chegada prevista'],time_left:['⏳','Tempo restante'],
+ drug:['💊','Drug cooldown'],medical:['🩹','Medical cooldown'],booster:['⚡','Booster cooldown'],
+ energy:['⚡','Energia'],nerve:['🧠','Nerve'],happy:['😊','Happy'],life:['❤️','Vida'],
+ current:['📊','Atual'],maximum:['🎯','Máximo'],level:['🏅','Nível'],rank:['🎖️','Rank'],
+ money:['💵','Dinheiro'],status:['📡','Estado'],name:['👤','Nome'],id:['🆔','ID'],quantity:['📦','Quantidade'],price:['💰','Preço'],stock:['📦','Stock']
+};
+function humanLabel(k){return FIELD_META[k]?.[1]||String(k).replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}
+function fieldIcon(k){return FIELD_META[k]?.[0]||'📌'}
+function duration(v){let n=Math.max(0,Number(v)||0);if(n===0)return 'Disponível';const d=Math.floor(n/86400);n%=86400;const h=Math.floor(n/3600);n%=3600;const m=Math.floor(n/60),sec=n%60;return [d?d+'d':'',h?h+'h':'',m?m+'m':'',(!d&&!h&&!m)?sec+'s':''].filter(Boolean).join(' ')}
+function dateValue(v){const d=new Date(Number(v)*1000);return Number.isFinite(d.getTime())?d.toLocaleString('pt-PT',{dateStyle:'short',timeStyle:'short'}):'—'}
+function displayField(k,v){
+ if(v===null||v===undefined||v==='')return '—';
+ if(k==='time_left'||['drug','medical','booster'].includes(k))return duration(v);
+ if(k.endsWith('_at')&&Number(v)>1000000000)return dateValue(v);
+ if(k==='money'||k==='price'||k==='cost'||k==='cash')return money(v);
+ if(typeof v==='boolean')return v?'Sim':'Não';
+ if(typeof v==='object')return Array.isArray(v)?v.length+' registos':'Detalhes';
+ return String(v);
+}
+function renderTiles(o,exclude=[]){
+ return Object.entries(o).filter(([k,v])=>!exclude.includes(k)&&(['string','number','boolean'].includes(typeof v)||v===null)).map(([k,v])=>`<div class="data-tile"><div class="data-icon">${fieldIcon(k)}</div><div class="data-label">${esc(humanLabel(k))}</div><div class="data-value">${esc(displayField(k,v))}</div></div>`).join('');
+}
+function renderObject(o){
+ if(!o||typeof o!=='object')return `<div class="data-tile"><div class="data-value">${esc(o)}</div></div>`;
+ const obj=Array.isArray(o)?{registos:o.length}:o;
+ const tiles=renderTiles(obj);
+ const nested=Object.entries(obj).filter(([k,v])=>v&&typeof v==='object').map(([k,v])=>{
+  if(Array.isArray(v))return `<div class="data-group"><div class="data-group-title">${fieldIcon(k)} ${esc(humanLabel(k))} <span class="pill">${v.length}</span></div>${v.length?v.slice(0,20).map((x,i)=>`<div class="data-row"><span>#${i+1}</span><strong>${esc(typeof x==='object'?x.name||x.item_name||JSON.stringify(x):x)}</strong></div>`).join(''):'<div class="muted">Sem registos</div>'}</div>`;
+  return `<div class="data-group"><div class="data-group-title">${fieldIcon(k)} ${esc(humanLabel(k))}</div>${renderObject(v)}</div>`;
+ }).join('');
+ return `<div class="data-panel">${tiles||''}</div>${nested}<details class="data-debug"><summary>Ver resposta técnica (JSON)</summary><pre>${esc(JSON.stringify(o,null,2))}</pre></details>`;
+}
+function renderTravel(o){
+ const t=o?.travel||o||{};if(t._error)return `<div class="bad">${esc(t._error)}</div>`;
+ const left=Number(t.time_left??0),arrived=left<=0;
+ const from=t.departed_at?dateValue(t.departed_at):'—',to=t.arrival_at?dateValue(t.arrival_at):'—';
+ return `<div class="data-group"><div class="row" style="justify-content:space-between"><div class="data-group-title">✈️ Viagem</div><span class="pill ${arrived?'ok':'warn'}">${arrived?'Chegado':'Em viagem'}</span></div>
+ <div class="data-panel"><div class="data-tile"><div class="data-icon">📍</div><div class="data-label">Destino</div><div class="data-value">${esc(t.destination||'—')}</div></div>
+ <div class="data-tile"><div class="data-icon">🚘</div><div class="data-label">Transporte</div><div class="data-value">${esc(t.method||'—')}</div></div>
+ <div class="data-tile"><div class="data-icon">⏳</div><div class="data-label">${arrived?'Tempo restante':'Chegada em'}</div><div class="data-value">${arrived?'Chegaste':duration(left)}</div></div></div>
+ <div class="data-row"><span>Partida</span><strong>${esc(from)}</strong></div><div class="data-row"><span>Chegada prevista</span><strong>${esc(to)}</strong></div></div>
+ <details class="data-debug"><summary>Ver resposta técnica (JSON)</summary><pre>${esc(JSON.stringify(o,null,2))}</pre></details>`;
+}
+// City drops: registo local separado do inventário e dos stocks das lojas.
+function cityDrops(){return readJSON('tcc_city_drops',[])}
+function showCityDropEntry(){if($('cityDropEntry'))$('cityDropEntry').style.display='block'}
+function hideCityDropEntry(){if($('cityDropEntry'))$('cityDropEntry').style.display='none'}
+function addCityDrop(){const name=$('cityDropName')?.value.trim();if(!name){toast('Indica o nome do item.');return}const rows=cityDrops();rows.unshift({id:Date.now(),name,type:$('cityDropType').value,qty:Math.max(1,Number($('cityDropQty').value)||1),location:$('cityDropLocation').value.trim(),addedAt:new Date().toISOString(),collected:false});localStorage.setItem('tcc_city_drops',JSON.stringify(rows));$('cityDropName').value='';$('cityDropQty').value='1';$('cityDropLocation').value='';hideCityDropEntry();renderCityDrops();toast('Drop registado.')}
+function toggleCityDropCollected(id){const rows=cityDrops().map(x=>x.id===id?{...x,collected:!x.collected}:x);localStorage.setItem('tcc_city_drops',JSON.stringify(rows));renderCityDrops()}
+function deleteCityDrop(id){const rows=cityDrops().filter(x=>x.id!==id);localStorage.setItem('tcc_city_drops',JSON.stringify(rows));renderCityDrops()}
+function clearCollectedCityDrops(){const rows=cityDrops().filter(x=>!x.collected);localStorage.setItem('tcc_city_drops',JSON.stringify(rows));renderCityDrops();toast('Itens recolhidos removidos da lista.')}
+function renderCityDrops(){const all=cityDrops(),f=$('cityDropFilter')?.value||'all',rows=all.filter(x=>(f==='all'||x.type===f)&&!x.collected);const types=['Drugs','Cans','Bottles','Medical','Other'];$('cityDropSummary').innerHTML=types.map(t=>`<div class="data-tile"><div class="data-label">${t}</div><div class="data-value">${all.filter(x=>x.type===t&&!x.collected).reduce((a,x)=>a+Number(x.qty||1),0)}</div></div>`).join('');$('cityDrops').innerHTML=rows.length?rows.map(x=>`<div class="item"><div class="row" style="justify-content:space-between;align-items:center"><strong>${esc(x.name)} ×${Number(x.qty)||1}</strong><button onclick="toggleCityDropCollected(${x.id})">✓ Recolhido</button></div><small>${esc(x.type)}${x.location?' · '+esc(x.location):''} · ${new Date(x.addedAt).toLocaleString('pt-PT')}</small><div class="toolbar"><button onclick="deleteCityDrop(${x.id})">Remover</button></div></div>`).join(''):'<div class="empty">Não há itens por recolher nesta categoria.</div>'}
+
+// Resource countdowns are calculated from the Torn bars/cooldowns payload.
+let resourceTimerInterval=null,resourceTimerBase=[];
+function asSeconds(v){if(v==null)return null;const n=Number(v);return Number.isFinite(n)?n:null}
+function barFullSeconds(bar){if(!bar||typeof bar!=='object')return null;const cur=asSeconds(bar.current),max=asSeconds(bar.maximum);if(cur==null||max==null)return null;if(cur>=max)return 0;const inc=asSeconds(bar.increment)||1,interval=asSeconds(bar.interval);if(interval==null||interval<=0)return asSeconds(bar.fulltime);let tick=asSeconds(bar.ticktime);if(tick==null)tick=interval;return Math.max(0,tick+Math.max(0,Math.ceil((max-cur)/inc)-1)*interval)}
+function formatClock(sec){if(sec==null)return '—';sec=Math.max(0,Math.floor(sec));const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;return (d?d+'d ':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function buildResourceTimers(){const bars=cache.bars?.bars||cache.bars||{},cd=cache.cooldowns?.cooldowns||cache.cooldowns||{};const specs=[['energy','⚡ Energia','full'],['nerve','🧠 Nerve','full'],['happy','😊 Happy','full'],['life','❤️ Vida','level'],['drug','💊 Drug cooldown','zero'],['medical','🩹 Medical cooldown','zero'],['booster','🥤 Booster cooldown','zero']];resourceTimerBase=specs.map(([k,label,mode])=>{if(mode==='full'||mode==='level'){const b=bars[k];return {key:k,label,mode,current:asSeconds(b?.current),maximum:asSeconds(b?.maximum),remaining:mode==='full'?barFullSeconds(b):null,captured:Date.now()}}const v=asSeconds(cd[k]);return {key:k,label,mode,remaining:v==null?null:Math.max(0,v),captured:Date.now()}});renderResourceTimers()}
+function renderResourceTimers(){const root=$('resourceTimers');if(!root)return;root.innerHTML=resourceTimerBase.map(x=>{const elapsed=(Date.now()-x.captured)/1000,left=x.remaining==null?null:Math.max(0,x.remaining-elapsed),done=left===0;const progress=x.mode==='full'&&x.current!=null&&x.maximum?`${x.current} / ${x.maximum}`:'';const state=x.mode==='level'?(x.current==null||x.maximum==null?'Sem dados':`${x.current} / ${x.maximum}`):left==null?'Sem dados':done?(x.mode==='full'?'Cheio':'Disponível'):formatClock(left);const hint=x.mode==='level'?'Aviso quando estiver abaixo do máximo':progress||(x.mode==='full'?'Até ao máximo':'Até chegar a zero');return `<div class="data-tile"><div class="data-label">${x.label}</div><div class="data-value" data-resource-timer="${x.key}">${state}</div><div class="data-hint">${hint}</div></div>`}).join('')||'<div class="empty">Sem dados de temporizadores.</div>'}
+function startResourceTimerTicker(){if(resourceTimerInterval)clearInterval(resourceTimerInterval);resourceTimerInterval=setInterval(renderResourceTimers,1000)}
+function renderCooldowns(o){
+ const c=o?.cooldowns||o||{};const keys=[['drug','💊','Drugs'],['medical','🩹','Medical'],['booster','⚡','Booster']];
+ return `<div class="data-panel">${keys.map(([k,icon,label])=>{const v=Number(c[k]??0),ready=v<=0;return `<div class="data-tile"><div class="row" style="justify-content:space-between"><div class="data-icon">${icon}</div><span class="pill ${ready?'ok':'warn'}">${ready?'Ready':'Cooldown'}</span></div><div class="data-label">${label}</div><div class="data-value">${duration(v)}</div><div class="data-hint">${ready?'Disponível para usar':'Tempo até ficar disponível'}</div></div>`}).join('')}</div>
+ <details class="data-debug"><summary>Ver resposta técnica (JSON)</summary><pre>${esc(JSON.stringify(o,null,2))}</pre></details>`;
+}
+function apiError(j,status){const e=j?.error;if(e)return `${e.code!=null?'API '+e.code+': ':''}${e.error||e.message||'Erro da API'}`;return 'HTTP '+status}
+async function api(path,params={}){
+ if(!key)throw Error('Configura a API Key em More.');
+ const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=='')u.searchParams.set(k,String(v))});
+ // Torn supports both Authorization and ?key=. The query key also authenticates browser CORS preflight contexts that otherwise return error 2 for OPTIONS.
+ u.searchParams.set('key',key);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{
+  const r=await fetch(u.toString(),{headers:{Authorization:'ApiKey '+key,Accept:'application/json','X-Http-Status-Codes':'true'},signal:controller.signal,cache:'no-store'});
+  const raw=await r.text();let j;try{j=JSON.parse(raw)}catch{throw Error('Resposta inválida da API (HTTP '+r.status+').')}
+  if(j.error){if(Number(j.error.code)===2){keyRejected=true;key='';localStorage.removeItem('tcc_api_key');if($('apiKey'))$('apiKey').value='';setConnection('Key inválida','bad');}throw Error(apiError(j,r.status))}if(!r.ok)throw Error(apiError(j,r.status));return j;
+ }catch(e){if(e.name==='AbortError')throw Error('Tempo limite excedido. Tenta novamente.');if(e instanceof TypeError)throw Error('Falha de rede/CORS. Confirma a ligação e tenta novamente.');throw e}
+ finally{clearTimeout(timer)}
+}
+async function safe(path,params){try{return await api(path,params)}catch(e){return {_error:e.message}}}
+function setConnection(label,cls){$('connection').textContent=label;$('connection').className='pill '+(cls||'')}
+function showTab(id){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));if(id==='city'&&!cache.city)loadCity();if(id==='market')loadMarket();if(id==='stocks')loadStocks();if(id==='inventory')loadInventory();if(id==='chain')loadFaction();if(id==='travel'){loadTravel();if(!cache.travelStocks)loadTravelStocks();}if(id==='players')renderPlayers();if(id==='targets')renderTargets();if(id==='loot')loadLoot()}
+function toggleKeyVisibility(){const el=$('apiKey'),btn=$('toggleKeyBtn');if(el.type==='text'){el.type='password';btn.textContent='Mostrar'}else{el.type='text';btn.textContent='Ocultar'}}
+function saveKey(){const v=$('apiKey').value.trim();if(!/^[A-Za-z0-9]{16}$/.test(v)){toast('A API Key deve ter exatamente 16 caracteres alfanuméricos.');return}keyRejected=false;key=v;localStorage.setItem('tcc_api_key',v);connect()}
+function forgetKey(){key='';localStorage.removeItem('tcc_api_key');$('apiKey').value='';setConnection('Desligado','');$('welcome').textContent='Liga a tua API Key para começar.';toast('API Key apagada deste dispositivo.')}
+async function connect(){if(!/^[A-Za-z0-9]{16}$/.test(key)){key='';localStorage.removeItem('tcc_api_key');setConnection('Key em falta','bad');toast('Introduz uma API Key válida de 16 caracteres.');return}keyRejected=false;setConnection('A ligar…','warn');try{const d=await api('/user/basic');cache.profile=d.profile||d;setConnection('Ligado','ok');$('welcome').textContent=(cache.profile.name||'Jogador')+' · ID '+(cache.profile.id||'');$('level').textContent=cache.profile.level??'—';$('rank').textContent=cache.profile.rank||'Perfil carregado';toast('Ligação ao Torn estabelecida.');await refreshAll()}catch(e){setConnection(keyRejected?'Key inválida':'Erro','bad');toast('Não foi possível ligar: '+e.message+(keyRejected?' A chave guardada foi apagada; confirma-a e tenta novamente.':''))}}
+async function refreshAll(){if(!key){showTab('more');toast('Configura a API Key primeiro.');return}const [p,b,c,t]=await Promise.all([safe('/user/basic'),safe('/user/bars'),safe('/user/cooldowns'),safe('/user/travel')]);
+ if(!p._error){cache.profile=p.profile||p;$('welcome').textContent=(cache.profile.name||'Jogador')+' · ID '+(cache.profile.id||'');$('level').textContent=cache.profile.level??'—';$('rank').textContent=cache.profile.rank||'Perfil'}
+ if(!b._error){cache.bars=b.bars||b;const en=first(b,['bars.energy','energy']),ne=first(b,['bars.nerve','nerve']);$('energy').textContent=en?`${en.current??'?'} / ${en.maximum??'?'}`:'—';$('nerve').textContent=ne?`${ne.current??'?'} / ${ne.maximum??'?'}`:'—'}
+ if(!c._error){cache.cooldowns=c;$('status').innerHTML=renderCooldowns(c)}else $('status').innerHTML='<span class="bad">'+esc(c._error)+'</span>';if(!b._error)buildResourceTimers();else $('status').innerHTML='<span class="bad">'+esc(c._error)+'</span>';
+ if(!t._error){cache.travel=t;$('travelData').innerHTML=renderTravel(t)}
+ evaluateResourceAlerts();startAlarmMonitor();
+ const errors=[p,b,c,t].filter(x=>x._error).map(x=>x._error);$('alerts').innerHTML=errors.length?errors.map(x=>'<div class="item bad">'+esc(x)+'</div>').join(''):'<div class="item"><strong>Ligação ativa</strong><small>Dados principais atualizados. Os restantes módulos carregam quando os abres.</small></div>';updateModuleStatus();}
+async function loadCity(){if(!key){$('cityData').innerHTML='<div class="empty">Configura primeiro a API Key.</div>';return}$('cityData').innerHTML='<div class="empty">A carregar stocks…</div>';const d=await safe('/torn/cityshops');if(d._error){$('cityData').innerHTML='<div class="bad">'+esc(d._error)+'</div>';return}cache.city=d;renderCity();toast('City shops atualizadas.');}
+function getCityShops(){
+ const raw=cache.city?.cityshops||cache.city?.data?.cityshops;
+ if(!raw||typeof raw!=='object')return [];
+ const source=Array.isArray(raw)?raw:Object.entries(raw).map(([id,shop])=>({id,...(shop||{})}));
+ return source.filter(sh=>sh&&sh.id!=null).map(sh=>{
+  const inv=sh.items??sh.inventory??[];
+  const items=Array.isArray(inv)?inv:Object.entries(inv||{}).map(([id,it])=>({id,...(it||{})}));
+  return {id:String(sh.id),name:sh.name||('Shop '+sh.id),items:items.map(it=>({...it,id:it.id??it.item_id??null,stock:it.stock??it.in_stock??null}))};
+ });
+}
+function getSelectedCityShops(shops){const saved=localStorage.getItem('tcc_city_shops_selected');if(saved===null)return shops.map(x=>x.id);try{return JSON.parse(saved).filter(id=>shops.some(x=>x.id===id))}catch{return shops.map(x=>x.id)}}
+function setCityShops(all){const shops=getCityShops();localStorage.setItem('tcc_city_shops_selected',JSON.stringify(all?shops.map(x=>x.id):[]));renderCity();}
+function toggleCityShop(id,checked){const ids=getSelectedCityShops(getCityShops()).filter(x=>x!==id);if(checked)ids.push(id);localStorage.setItem('tcc_city_shops_selected',JSON.stringify(ids));renderCity();}
+function cityShopIcon(name){const n=String(name||'').toLowerCase();if(/market|supermarket|grocery/.test(n))return '🛒';if(/pharmacy|drug|medical/.test(n))return '💊';if(/weapon|gun|armour|armor/.test(n))return '🔫';if(/clothing|apparel|fashion/.test(n))return '👕';if(/jewell|jewel/.test(n))return '💎';if(/electronic|tech|computer/.test(n))return '💻';if(/car|motor|vehicle/.test(n))return '🚗';if(/book|education/.test(n))return '📚';if(/flower/.test(n))return '🌹';if(/toy|gift/.test(n))return '🎁';if(/cafe|restaurant|food|diner/.test(n))return '🍔';return '🏬';}
+function renderCity(){if(!cache.city)return;const q=($('cityFilter')?.value||'').trim().toLowerCase();const shops=getCityShops();const selected=getSelectedCityShops(shops);$('cityShopChecks').innerHTML=shops.length?shops.map(sh=>`<button type="button" class="city-shop-chip ${selected.includes(sh.id)?'active':''}" aria-pressed="${selected.includes(sh.id)}" onclick="toggleCityShop('${esc(sh.id)}',${!selected.includes(sh.id)})"><span class="shop-icon">${cityShopIcon(sh.name)}</span><span class="shop-name">${esc(sh.name)}</span></button>`).join(''):'<div class="empty">A resposta não contém uma lista de lojas reconhecível.</div>';const rows=[];shops.filter(sh=>selected.includes(sh.id)).forEach(sh=>sh.items.forEach(it=>{if(!it||it.id==null)return;const rawStock=it.stock?.current??it.stock?.maximum??it.stock??it.amount??it.quantity??it.in_stock??0;const stock=Number(rawStock);if(!Number.isFinite(stock)||stock<=0)return;const row={id:it.id,name:it.name||('Item #'+it.id),type:it.type||'',stock,price:it.price??null,shop:sh.name};if((row.name+' '+row.type+' '+row.shop+' '+it.id).toLowerCase().includes(q))rows.push(row)}));rows.sort((a,b)=>a.name.localeCompare(b.name));$('cityData').innerHTML=rows.length?rows.map(x=>`<div class="item city-stock-item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><strong>${esc(x.name)}</strong><span class="city-stock-qty">× ${x.stock.toLocaleString('pt-PT')}</span></div><small>${esc(x.shop)} · ${x.price==null?'Preço indisponível':money(x.price)}${x.type?' · '+esc(x.type):''} · ID ${esc(x.id)}</small></div>`).join(''):shops.length?'<div class="empty">'+(selected.length?'Nenhum produto com stock disponível nesta seleção.':'Seleciona uma loja acima para ver os produtos.')+'</div>':'<div class="empty">Não foi possível interpretar as lojas devolvidas pela API.</div>';}
+
+
+async function fetchOwnBazaarV1(){
+ const url=new URL('https://api.torn.com/user/');url.searchParams.set('selections','bazaar');url.searchParams.set('key',key);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{const r=await fetch(url.toString(),{headers:{Accept:'application/json','Authorization':'ApiKey '+key},cache:'no-store',signal:controller.signal});const j=await r.json();if(j?.error)throw Error('API v1 '+(j.error.code??'')+': '+(j.error.error||'Erro'));if(!r.ok)throw Error('HTTP '+r.status);return j}catch(e){return {_error:e.name==='AbortError'?'Tempo limite na consulta alternativa do Bazaar.':e.message||'Falha na consulta alternativa.'}}finally{clearTimeout(timer)}
+}
+async function loadOwnBazaarData(){
+ const v2=await safe('/user/bazaar',{cat:'All',limit:100,offset:0});
+ let chosen=v2,rows=flattenRows(getDataRoot(v2));
+ if(v2._error||!rows.length){
+  const v1=await fetchOwnBazaarV1(),legacyRows=flattenRows(getDataRoot(v1));
+  if(!v1._error&&legacyRows.length){chosen=v1;chosen._source='API v1 fallback'}
+  else{chosen={...v2,_fallbackError:v1._error||'As APIs v2 e v1 não devolveram anúncios reconhecíveis.'}}
+ }
+ return chosen;
+}
+async function loadStocks(){
+ if(!key){$('stocksData').innerHTML='<div class="empty">Configura primeiro a API Key.</div>';return}
+ $('stocksData').innerHTML='<div class="empty">A consultar mercado, carteira e histórico semanal…</div>';
+ $('stocksForecastStatus').textContent='A recolher o histórico semanal de cada ação…';
+ const [market,owned]=await Promise.all([safe('/torn/stocks'),safe('/user/stocks')]);
+ if(market._error){$('stocksData').innerHTML='<div class="bad">Não foi possível carregar o mercado: '+esc(market._error)+'</div>';return}
+ cache.stocks=market.stocks||market.data?.stocks||[];
+ cache.userStocks=owned._error?null:(owned.stocks||owned.data?.stocks||[]);
+ cache.stockForecasts={};
+ $('stocksUpdated').textContent='Atualizado: '+new Date().toLocaleString('pt-PT')+(owned._error?' · Carteira indisponível: '+owned._error:'');
+ renderStocks();
+ const list=cache.stocks.filter(st=>st&&st.id!=null);
+ let done=0,failed=0,next=0;
+ const workers=Array.from({length:Math.min(4,list.length)},async()=>{
+  while(next<list.length){const st=list[next++];const d=await safe('/torn/'+encodeURIComponent(st.id)+'/stocks',{cat:'week'});if(!d._error){const detail=d.stocks||d.data?.stocks||d;cache.stockForecasts[String(st.id)]=estimateStockWeek(detail)}else{cache.stockForecasts[String(st.id)]={direction:'unknown',confidence:'—',reason:'Histórico indisponível'}}done++;if(d._error)failed++;if(done%5===0||done===list.length){$('stocksForecastStatus').textContent='Histórico analisado: '+done+'/'+list.length+(failed?' · '+failed+' sem dados':'');renderStocks();}}
+ });
+ await Promise.all(workers);
+ $('stocksForecastStatus').textContent='Estimativas calculadas com dados da API · '+done+' ações analisadas'+(failed?' · '+failed+' sem histórico':'')+'. Não é uma garantia de evolução.';
+ renderStocks();
+}
+function estimateStockWeek(stock){
+ const chart=stock?.chart||{},hist=Array.isArray(chart.history)?chart.history:[];
+ const points=hist.map(x=>({t:Number(x.timestamp),p:Number(x.price)})).filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.p>0).sort((a,b)=>a.t-b.t);
+ if(points.length<4)return {direction:'unknown',confidence:'—',reason:'Histórico insuficiente'};
+ const latest=points[points.length-1].t,cut=latest-7*86400;
+ let pts=points.filter(x=>x.t>=cut);
+ if(pts.length<4)pts=points.slice(-Math.min(points.length,12));
+ if(pts.length<4)return {direction:'unknown',confidence:'—',reason:'Poucos pontos no histórico'};
+ const t0=pts[0].t, xs=pts.map(x=>(x.t-t0)/86400), ys=pts.map(x=>Math.log(x.p));
+ const mx=xs.reduce((a,b)=>a+b,0)/xs.length,my=ys.reduce((a,b)=>a+b,0)/ys.length;
+ const den=xs.reduce((a,x)=>a+(x-mx)**2,0);if(!den)return {direction:'unknown',confidence:'—',reason:'Histórico sem variação temporal'};
+ const slope=xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0)/den;
+ const predicted=(Math.exp(slope*7)-1)*100;
+ const observed=(pts[pts.length-1].p/pts[0].p-1)*100;
+ const perf=Number(chart.performance?.last_week?.change_percentage);
+ const changes=[];for(let i=1;i<pts.length;i++)if(pts[i-1].p>0)changes.push((pts[i].p/pts[i-1].p-1)*100);
+ const absVol=changes.length?Math.sqrt(changes.reduce((a,x)=>a+x*x,0)/changes.length):0;
+ const pos=changes.filter(x=>x>0.05).length,neg=changes.filter(x=>x<-.05).length;
+ const consistency=changes.length?Math.max(pos,neg)/changes.length:0;
+ const corroborates=Number.isFinite(perf)&&Math.sign(perf)===Math.sign(predicted)&&Math.abs(perf)>0.15;
+ const signal=Math.abs(predicted)<0.8?'sideways':predicted>0?'up':'down';
+ let confidence='Baixa';
+ const magnitude=Math.abs(predicted);
+ if(pts.length>=12&&consistency>=0.68&&absVol<1.8&&magnitude>=1.2&&(!Number.isFinite(perf)||corroborates))confidence='Alta';
+ else if(pts.length>=7&&consistency>=0.56&&magnitude>=0.65&&(corroborates||!Number.isFinite(perf)))confidence='Média';
+ if(signal==='sideways')confidence=pts.length>=12&&absVol<0.7?'Média':'Baixa';
+ return {direction:signal,confidence,estimated:Math.max(-30,Math.min(30,predicted)),observed,weeklyChange:Number.isFinite(perf)?perf:null,points:pts.length,reason:'Tendência semanal, consistência e volatilidade'};
+}
+function renderStockForecast(f){
+ if(!f)return '<small class="muted">Previsão: a calcular…</small>';
+ if(f.direction==='unknown')return '<small class="muted">7 dias: sem dados suficientes</small>';
+ const label=f.direction==='up'?'↑ Provável subida':f.direction==='down'?'↓ Provável descida':'↔ Tendência lateral';
+ const color=f.direction==='up'?'var(--green)':f.direction==='down'?'var(--red)':'var(--muted)';
+ const pct=Number.isFinite(f.estimated)?' · estimativa '+(f.estimated>0?'+':'')+f.estimated.toFixed(1)+'%':'';
+ return `<div style="margin-top:8px;padding-top:7px;border-top:1px solid var(--line)"><small style="font-weight:800;color:${color}">${label}</small><small> · Confiança ${esc(f.confidence)}${pct}</small></div>`;
+}
+function renderStocks(){
+ const all=Array.isArray(cache.stocks)?cache.stocks:[],owned=Array.isArray(cache.userStocks)?cache.userStocks:[];
+ const byId=new Map(owned.map(x=>[String(x.id),x]));
+ let portfolio=0,ownedCount=0;
+ all.forEach(st=>{const h=byId.get(String(st.id));if(h){const shares=Number(h.shares)||0,price=Number(st.market?.price);if(shares>0){ownedCount++;if(Number.isFinite(price))portfolio+=shares*price;}}});
+ $('stocksPortfolioValue').textContent=cache.userStocks===null?'Indisponível':money(portfolio);
+ $('stocksOwnedCount').textContent=cache.userStocks===null?'—':String(ownedCount);
+ $('stocksPortfolioMeta').textContent=cache.userStocks===null?'A API Key precisa de acesso limitado à seleção user/stocks.':ownedCount+' posições · valorização ao preço atual';
+ const q=($('stocksFilter')?.value||'').trim().toLowerCase();
+ const rows=all.filter(st=>(String(st.name||'')+' '+String(st.acronym||'')+' '+String(st.id||'')).toLowerCase().includes(q)).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+ $('stocksData').innerHTML=rows.length?rows.map(st=>{const h=byId.get(String(st.id)),price=Number(st.market?.price),shares=Number(h?.shares)||0,value=Number.isFinite(price)?price*shares:null,forecast=cache.stockForecasts?.[String(st.id)];return `<div class="item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><strong>${esc(st.name||'Stock #'+st.id)}</strong><small>${esc(st.acronym||'')} · ID ${esc(st.id)}</small></div><div style="text-align:right;white-space:nowrap"><strong>${Number.isFinite(price)?money(price):'—'}</strong><small>por ação</small></div></div><div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-top:7px"><small>${shares>0?'Em carteira: '+shares.toLocaleString('pt-PT')+' ações':'Não detida'}</small><small>${shares>0?'Valor atual: '+(value==null?'—':money(value)):'Cap. mercado: '+(st.market?.cap==null?'—':money(st.market.cap))}</small></div>${renderStockForecast(forecast)}${st.bonus?.description?`<small style="display:block;margin-top:5px">Bónus: ${esc(st.bonus.description)}</small>`:''}</div>`}).join(''):'<div class="empty">'+(all.length?'Não foram encontradas ações com esse filtro.':'Sem dados de ações.')+'</div>';
+}
+
+async function loadMarket(){
+ if(!key){$('bazaar').textContent='Configura primeiro a API Key.';return}
+ $('bazaar').innerHTML='<div class="empty">A carregar os teus anúncios…</div>';
+ const [b,catalog]=await Promise.all([loadOwnBazaarData(),cache.itemCatalog?Promise.resolve(cache.itemCatalog):safe('/torn/items')]);
+ cache.bazaar=b;
+ if(catalog&&!catalog._error){cache.itemCatalog=catalog;cache.itemNames=buildItemNames(catalog)}
+ $('bazaar').innerHTML=b._error?'<span class="bad">'+esc(b._error)+'</span>':renderOwnBazaar(b);
+ renderWatch();
+ const firstListing=ownBazaarRows()[0];if(firstListing&&!$('publicBazaarItem').value){const id=itemId(firstListing);if(id){$('publicBazaarItem').value=itemName(firstListing,id);await loadWeav3rItem(id);}}
+}
+async function loadItemMarket(){const id=$('marketItemId').value.trim();if(!/^\d+$/.test(id)){toast('Indica um Item ID numérico.');return}$('itemmarket').textContent='A carregar anúncios…';const d=await safe('/market/'+encodeURIComponent(id)+'/itemmarket');cache.itemmarket=d;cache.itemmarketExpanded=false;$('itemmarket').innerHTML=d._error?'<span class="bad">'+esc(d._error)+'</span>':renderItemMarketTable(d)}
+function findItemMarketPayload(o){if(!o||typeof o!=='object')return null;if(o.itemmarket&&typeof o.itemmarket==='object')return o.itemmarket;if(o.data?.itemmarket)return o.data.itemmarket;if(Array.isArray(o.listings))return o;for(const v of Object.values(o)){if(v&&typeof v==='object'){const found=findItemMarketPayload(v);if(found)return found}}return null}
+function renderItemMarketTable(data){const payload=findItemMarketPayload(data),list=payload?.listings||payload?.itemmarket?.listings||[];const item=payload?.item||{};if(!Array.isArray(list)||!list.length)return '<div class="empty">Não há anúncios disponíveis para este item, ou a API não devolveu listagens com preço/quantidade.</div>'+`<div class="tiny">${esc(item.name||'Item')} · Média: ${item.average_price?money(item.average_price):'—'}</div>`+'<details class="data-debug"><summary>Diagnóstico da resposta</summary><pre>'+esc(JSON.stringify(data,null,2))+'</pre></details>';const expanded=!!cache.itemmarketExpanded,shown=expanded?list:list.slice(0,8);const rows=shown.map((x,i)=>`<tr><td>${i+1}</td><td class="num">${x.price==null?'—':money(x.price)}</td><td class="num">${x.amount==null?'—':Number(x.amount).toLocaleString('pt-PT')}</td><td>${x.item?.uid||x.uid||'—'}</td><td>${x.item?.stats?esc(JSON.stringify(x.item.stats)):'—'}</td></tr>`).join('');return `<div class="market-summary"><strong>${esc(item.name||'Item #'+($('marketItemId')?.value||''))}</strong><span>${list.length} anúncios</span><span>Média: ${item.average_price?money(item.average_price):'—'}</span></div><div class="table-scroll"><table class="market-table"><thead><tr><th>#</th><th>Preço</th><th>Qtd.</th><th>UID</th><th>Stats</th></tr></thead><tbody>${rows}</tbody></table></div>${list.length>8?`<button class="secondary" style="width:100%;margin-top:9px" onclick="toggleItemMarketRows()">${expanded?'Mostrar menos':'Ver os restantes '+(list.length-8)+' anúncios'}</button>`:''}<details class="data-debug"><summary>Diagnóstico da resposta</summary><pre>${esc(JSON.stringify(data,null,2))}</pre></details>`}
+function toggleItemMarketRows(){cache.itemmarketExpanded=!cache.itemmarketExpanded;$('itemmarket').innerHTML=renderItemMarketTable(cache.itemmarket)}
+function renderMarket(){if(cache.bazaar)$('bazaar').innerHTML=cache.bazaar._error?'<span class="bad">'+esc(cache.bazaar._error)+'</span>':renderOwnBazaar(cache.bazaar);if(cache.itemmarket)$('itemmarket').innerHTML=cache.itemmarket._error?'<span class="bad">'+esc(cache.itemmarket._error)+'</span>':renderItemMarketTable(cache.itemmarket)}
+function getDataRoot(o){
+ if(!o||typeof o!=='object')return o;
+ return o.data??o.inventory??o.bazaar??o.items??o;
+}
+function flattenRows(node,out=[],keyHint=''){
+ if(Array.isArray(node)){node.forEach(v=>flattenRows(v,out,keyHint));return out}
+ if(!node||typeof node!=='object')return out;
+ const nestedItem=node.item&&typeof node.item==='object'?node.item:null;
+ const explicitId=Number(node.item_id??node.itemId??nestedItem?.id??nestedItem?.ID??node.ID??node.id??0);
+ const hasQty=['quantity','qty','amount','available','stock','count','quantity_available','items_available'].some(k=>node[k]!==undefined&&node[k]!==null);
+ const hasPrice=['price','unit_price','cost','price_per_item','price_each'].some(k=>node[k]!==undefined&&node[k]!==null);
+ const hasItemName=typeof (node.name??node.item_name??nestedItem?.name)==='string';
+ const hasNested=Object.values(node).some(v=>v&&typeof v==='object');
+ if(explicitId>0&&(hasQty||hasPrice||hasItemName||!hasNested)){out.push({...node,_keyHint:keyHint});return out}
+ const entries=Object.entries(node).filter(([k,v])=>v&&typeof v==='object');
+ if(entries.length){entries.forEach(([k,v])=>flattenRows(v,out,k));return out}
+ if(/^[0-9]+$/.test(keyHint)&&(hasQty||hasPrice||hasItemName)){out.push({...node,item_id:Number(keyHint),_keyHint:keyHint})}
+ return out;
+}
+function itemId(x){return Number(x?.item_id??x?.itemId??x?.item?.id??x?.item?.ID??x?.ID??x?.id??x?._keyHint??0)}
+function itemQty(x){
+ const sources=[x,x?.item,x?.details,x?.item_details,x?.stack].filter(v=>v&&typeof v==='object');
+ for(const source of sources)for(const k of ['quantity','qty','amount','available','stock','count','quantity_available','items_available','total_quantity']){
+  const raw=source[k];if(raw===undefined||raw===null||raw==='')continue;
+  const n=typeof raw==='string'?Number(raw.replace(/,/g,'')):Number(raw);
+  if(Number.isFinite(n)&&n>=0)return n;
+ }
+ // Torn inventory can return one record per individual item instance.
+ return 1;
+}
+function itemPrice(x){for(const k of ['price','unit_price','cost','price_per_item','price_each']){const n=Number(x?.[k]);if(Number.isFinite(n)&&n>=0)return n}return null}
+function buildItemNames(data){
+ const names={},categories={};
+ function walk(node,keyHint=''){
+  if(Array.isArray(node)){node.forEach(v=>walk(v));return}
+  if(!node||typeof node!=='object')return;
+  const id=Number(node.item_id??node.itemId??node.ID??node.id??(/^[0-9]+$/.test(keyHint)?keyHint:0));
+  const name=node.name??node.item_name??node.title??node.item?.name;
+  if(id>0&&typeof name==='string'&&name.trim())names[id]=name.trim();
+  const rawCat=String(node.category??node.type??node.item_type??node.type_name??'').toLowerCase();
+  if(id>0&&rawCat){let cat='Other';if(rawCat.includes('drug'))cat='Drugs';else if(rawCat.includes('boost')||rawCat.includes('energy drink')||rawCat.includes('can'))cat='Boosters';else if(rawCat.includes('alcohol')||rawCat.includes('bottle'))cat='Alcohol';else if(rawCat.includes('candy')||rawCat.includes('sweet'))cat='Candy';else if(rawCat.includes('medical')||rawCat.includes('medical'))cat='Medical';else if(rawCat.includes('primary'))cat='Primary';else if(rawCat.includes('secondary'))cat='Secondary';else if(rawCat.includes('melee'))cat='Melee';else if(rawCat.includes('defensive')||rawCat.includes('armor'))cat='Defensive';else if(rawCat.includes('temporary'))cat='Temporary';categories[id]=cat;}
+  Object.entries(node).forEach(([k,v])=>{if(v&&typeof v==='object')walk(v,k)});
+ }
+ walk(data);cache.itemCategories=categories;return names;
+}
+function itemName(x,id){return x?.name||x?.item_name||x?.item?.name||cache.itemNames?.[id]||'Item #'+id}
+function inventoryRows(){return flattenRows(getDataRoot(cache.inventoryRaw||{}))}
+function ownBazaarRows(){return flattenRows(getDataRoot(cache.bazaar||{}))}
+function renderOwnBazaar(data){
+ const rows=ownBazaarRows(),byItem={};let units=0,listingValue=0,hasValue=false;
+ rows.forEach(x=>{const id=itemId(x);if(!id)return;const qty=itemQty(x),price=itemPrice(x);if(!byItem[id])byItem[id]={id,name:itemName(x,id),qty:0,prices:[],value:0};byItem[id].qty+=qty;if(price!==null){byItem[id].prices.push(price);byItem[id].value+=price*qty;listingValue+=price*qty;hasValue=true}units+=qty});
+ const items=Object.values(byItem).sort((a,b)=>a.name.localeCompare(b.name));
+ if(!items.length){return '<div class="empty">Não foram encontrados anúncios teus na resposta da API. Confirma se tens anúncios ativos no Bazaar. '+esc(data?._fallbackError||data?._error||'A resposta não contém linhas com ID, quantidade e preço reconhecíveis.')+'</div><details class="data-debug"><summary>Resposta da API (diagnóstico)</summary><pre>'+esc(JSON.stringify(data,null,2))+'</pre></details>'}
+ const html=items.map(x=>`<div class="inv-row"><div class="inv-main"><div class="inv-name">${esc(x.name)}</div><div class="inv-id">Item ID ${x.id}</div></div><div class="inv-counts"><div class="inv-count"><strong>${x.qty.toLocaleString('pt-PT')}</strong><span class="inv-count-label">À venda</span></div><div class="inv-count"><strong>${x.prices.length?money(Math.min(...x.prices)):'—'}</strong><span class="inv-count-label">O teu preço</span></div><button onclick="compareOwnItem(${x.id})">Comparar</button></div></div>`).join('');
+ return `<div class="tiny">Fonte: ${esc(data?._source||'Torn API v2')} · anúncios próprios</div><div class="data-panel"><div class="data-tile"><div class="data-label">Tipos de item</div><div class="data-value">${items.length}</div></div><div class="data-tile"><div class="data-label">Unidades à venda</div><div class="data-value">${units.toLocaleString('pt-PT')}</div></div><div class="data-tile"><div class="data-label">Valor anunciado</div><div class="data-value">${hasValue?money(listingValue):'—'}</div><div class="data-hint">Soma preço × quantidade quando disponível</div></div></div><div class="inv-list">${html}</div><details class="data-debug"><summary>Diagnóstico da resposta da API</summary><pre>${esc(JSON.stringify(data,null,2))}</pre></details>`;
+}
+async function fetchWeav3rMarket(id){
+ const cacheKey=String(id),cached=cache.publicBazaar?.[cacheKey];
+ if(cached&&Date.now()-cached.fetchedAt<60000)return cached.data;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{
+  const response=await fetch('https://weav3r.dev/api/marketplace/'+encodeURIComponent(id),{method:'GET',headers:{'Accept':'application/json'},mode:'cors',cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw Error('TornW3B respondeu HTTP '+response.status+'.');
+  const data=await response.json();
+  if(!data||!Array.isArray(data.listings))throw Error('O TornW3B respondeu, mas o formato não contém a lista listings esperada. Verifica a API pública do serviço.');
+  cache.publicBazaar[cacheKey]={data,fetchedAt:Date.now()};
+  return data;
+ }catch(e){
+  if(e.name==='AbortError')throw Error('Tempo limite ao consultar TornW3B.');
+  if(e instanceof TypeError)throw Error('O browser bloqueou a ligação ao TornW3B (CORS ou rede). Abre o TornW3B no botão abaixo; não vou recorrer a scraping ou a um proxy não autorizado.');
+  throw e;
+ }finally{clearTimeout(timer)}
+}
+async function resolveItemId(input){
+ if(!cache.itemCatalog){const catalog=await safe('/torn/items');if(!catalog._error){cache.itemCatalog=catalog;cache.itemNames=buildItemNames(catalog)}}
+ const names=cache.itemNames||buildItemNames(cache.itemCatalog||{});cache.itemNames=names;
+ let id=/^\d+$/.test(input)?Number(input):Number(Object.keys(names).find(k=>names[k].toLowerCase()===input.toLowerCase())||0);
+ if(!id){const found=Object.entries(names).filter(([k,v])=>v.toLowerCase().includes(input.toLowerCase())).slice(0,8);if(found.length===1)id=Number(found[0][0]);else if(found.length>1){$('publicBazaars').innerHTML='<div class="item"><strong>Encontrei vários itens:</strong>'+found.map(([k,v])=>`<div class="row" style="justify-content:space-between;padding:6px 0"><span>${esc(v)} <small>ID ${k}</small></span><button onclick="choosePublicBazaarItem('${k}')">Ver bazares</button></div>`).join('')+'</div>';return 0}}
+ return id;
+}
+async function loadPublicBazaars(){
+ const input=$('publicBazaarItem').value.trim();if(!input){toast('Indica o nome ou ID de um item.');return}
+ $('publicBazaars').innerHTML='<div class="empty">A procurar anúncios no TornW3B…</div>';
+ const id=await resolveItemId(input);if(!id)return;
+ await loadWeav3rItem(id);
+}
+async function compareOwnItem(id){$('publicBazaarItem').value=cache.itemNames?.[id]||String(id);await loadWeav3rItem(id)}
+function choosePublicBazaarItem(id){$('publicBazaarItem').value=String(id);loadPublicBazaars()}
+async function loadWeav3rItem(id){
+ $('publicBazaars').innerHTML='<div class="empty">A consultar TornW3B…</div>';
+ try{const data=await fetchWeav3rMarket(id);cache.publicBazaarItemId=id;$('publicBazaars').innerHTML=renderPublicBazaars(data,id)}
+ catch(e){$('publicBazaars').innerHTML=`<div class="bad">${esc(e.message)}</div><div class="toolbar"><a class="btnlink" href="https://weav3r.dev/" target="_blank" rel="noopener noreferrer">Abrir TornW3B ↗</a></div>`}
+}
+function renderPublicBazaars(data,id){
+ const all=data.listings||[],rows=all.filter(x=>!x.sponsored).map(x=>({price:Number(x.price),qty:Number(x.quantity)||0,seller:x.player_name||'Jogador',uid:x.player_id,updated:x.last_checked})).filter(x=>Number.isFinite(x.price)&&x.price>=0).sort((a,b)=>a.price-b.price);
+ const totalUnits=rows.reduce((n,r)=>n+r.qty,0),prices=rows.map(r=>r.price),itemLabel=data.item_name||cache.itemNames?.[id]||'Item #'+id;
+ if(!rows.length)return `<div class="empty">O TornW3B não tem anúncios disponíveis para ${esc(itemLabel)} neste momento.</div><div class="tiny">Resposta recebida: ${all.length} anúncios, incluindo eventuais anúncios patrocinados.</div>`;
+ const own=ownBazaarRows().filter(x=>itemId(x)===Number(id)),ownPrice=own.map(itemPrice).filter(x=>x!==null),floor=Math.min(...prices),ownFloor=ownPrice.length?Math.min(...ownPrice):null,delta=ownFloor===null?null:ownFloor-floor;
+ return `<div class="data-panel"><div class="data-tile"><div class="data-label">Anúncios agregados</div><div class="data-value">${rows.length}</div></div><div class="data-tile"><div class="data-label">Unidades disponíveis</div><div class="data-value">${totalUnits.toLocaleString('pt-PT')}</div></div><div class="data-tile"><div class="data-label">Preço mais baixo</div><div class="data-value">${money(floor)}</div></div>${ownFloor!==null?`<div class="data-tile"><div class="data-label">O teu preço mínimo</div><div class="data-value">${money(ownFloor)}</div><div class="data-hint">${delta===0?'Igual ao mais barato':delta>0?'Acima do mínimo em '+money(delta):'Abaixo do mínimo em '+money(-delta)}</div></div>`:''}</div><div class="tiny">${esc(itemLabel)} · Item ID ${id} · Fonte: TornW3B · preços podem ter atraso de alguns minutos.</div><div class="inv-list">${rows.map((r,i)=>`<div class="inv-row"><div class="inv-main"><div class="inv-name">${i===0?'🥇 ':''}${esc(r.seller)}</div><div class="inv-id">${r.qty.toLocaleString('pt-PT')} unidade(s)${r.updated?' · Atualizado '+(Number.isFinite(Number(r.updated))?dateValue(r.updated):new Date(r.updated).toLocaleString('pt-PT')):''}</div></div><div class="inv-count"><strong>${money(r.price)}</strong><span class="inv-count-label">Preço/un.</span></div><a class="btnlink" href="https://www.torn.com/bazaar.php?userId=${encodeURIComponent(r.uid)}" target="_blank" rel="noopener noreferrer">Abrir ↗</a></div>`).join('')}</div>`;
+}
+const INVENTORY_CATEGORIES=['Primary','Secondary','Melee','Temporary','Defensive','Medical','Drugs','Candy','Alcohol','Boosters'];
+async function fetchAllInventory(freshTimestamp){
+ // Torn v2 usa nomes de categoria próprios (singular). A categoria apresentada
+ // na interface é normalizada separadamente para não enviar 'Drugs'/'Boosters'.
+ const categories=[['Primary','Primary'],['Secondary','Secondary'],['Melee','Melee'],['Temporary','Temporary'],['Defensive','Defensive'],['Medical','Medical'],['Drug','Drugs'],['Candy','Candy'],['Alcohol','Alcohol'],['Energy Drink','Boosters'],['Booster','Boosters']];
+ const rows=[],errors=[];
+ for(const [apiCat,uiCat] of categories){let offset=0,guard=0;while(guard++<20){const d=await safe('/user/inventory',{cat:apiCat,limit:100,offset,timestamp:freshTimestamp});if(d._error){errors.push(apiCat+': '+d._error);break;}const page=flattenRows(getDataRoot(d));page.forEach(x=>{x._category=uiCat;x._apiCategory=apiCat});rows.push(...page);if(page.length<100)break;offset+=100;}}
+ const unique=new Map();rows.forEach(x=>{const k=(x.uid!=null?'uid:'+x.uid:'cat:'+x._category+':'+itemId(x)+':'+JSON.stringify(x));if(!unique.has(k))unique.set(k,x)});
+ return {rows:[...unique.values()],errors};
+}
+
+function inferInventoryCategory(x,id){
+ const known=cache.itemCategories?.[id];if(known)return known;
+ const n=String(itemName(x,id)).toLowerCase();
+ if(n.startsWith('can of ')||n.includes('energy drink'))return 'Boosters';
+ if(n.startsWith('bottle of ')||n.includes('beer')||n.includes('wine')||n.includes('tequila'))return 'Alcohol';
+ if(/xanax|ecstasy|cannabis|marijuana|heroin|opium|lsd|shrooms|ketamine|speed|pcp|vicodin|cocaine|methamphetamine/.test(n))return 'Drugs';
+ if(/first aid|morphine|blood bag|medical|neumune|ipecac/.test(n))return 'Medical';
+ if(/candy|chocolate|sweet/.test(n))return 'Candy';
+ return x?._category||'Other';
+}
+async function loadInventory(){
+ if(!key){$('inventoryData').innerHTML='<div class="empty">Configura primeiro a API Key.</div>';return}
+ $('inventoryData').innerHTML='<div class="empty">A carregar o inventário completo…</div>';
+ const freshTimestamp=Math.floor(Date.now()/1000);
+ const [inventory,b,catalog]=await Promise.all([fetchAllInventory(freshTimestamp),loadOwnBazaarData(),cache.itemCatalog?Promise.resolve(cache.itemCatalog):safe('/torn/items')]);
+ if(!catalog._error){cache.itemCatalog=catalog;cache.itemNames=buildItemNames(catalog)}
+ const rows=inventory.rows.map(x=>{const id=itemId(x);return {...x,_category:inferInventoryCategory(x,id)}});
+ if(!rows.length&&inventory.errors.length){$('inventoryData').innerHTML='<div class="bad">Não foi possível carregar o inventário: '+esc(inventory.errors.join(' · '))+'</div>';return}
+ cache.inventoryRaw={data:rows,errors:inventory.errors,fetchedAt:new Date().toISOString(),cacheBypassTimestamp:freshTimestamp,request:'GET /user/inventory sem cat (todas as categorias)'};cache.inventory=rows;cache.bazaar=b;
+ cache.itemNames=cache.itemNames||{};cache.inventoryErrors=inventory.errors;
+ renderInventory();
+}
+function renderInventory(){
+ const q=$('invFilter').value.trim().toLowerCase(),cat=$('invCategory')?.value||'',raw=inventoryRows(),onSale=ownBazaarRows();
+ const names=cache.itemNames||buildItemNames(cache.itemCatalog||{});cache.itemNames=names;
+ const inventoryById={},bazaarById={},rowNames={};
+ raw.forEach(x=>{const id=itemId(x);if(!id)return;inventoryById[id]=(inventoryById[id]||0)+itemQty(x);const n=itemName(x,id);if(!/^Item #/.test(n))rowNames[id]=n});
+ onSale.forEach(x=>{const id=itemId(x);if(!id)return;bazaarById[id]=(bazaarById[id]||0)+itemQty(x);const n=itemName(x,id);if(!/^Item #/.test(n))rowNames[id]=n});
+ const ids=new Set([...Object.keys(inventoryById),...Object.keys(bazaarById)]);
+ const rows=[...ids].map(id=>({id:Number(id),name:rowNames[id]||names[id]||'Item #'+id,held:inventoryById[id]||0,sale:bazaarById[id]||0,total:(inventoryById[id]||0)+(bazaarById[id]||0),category:cache.itemCategories?.[id]||inferInventoryCategory([...raw,...onSale].find(x=>itemId(x)===Number(id)),Number(id))})).filter(x=>(!cat||x.category===cat)&&(!q||(x.name+' '+x.id).toLowerCase().includes(q))).sort((a,b)=>a.name.localeCompare(b.name));
+ const inventoryUnits=Object.values(inventoryById).reduce((a,b)=>a+b,0),listedUnits=Object.values(bazaarById).reduce((a,b)=>a+b,0),ownedUnits=inventoryUnits+listedUnits;
+ const complete=!!cache.bazaar&&!cache.bazaar._error&&!cache.bazaar._fallbackError&&!(cache.inventoryErrors?.length),summary=`<div class="data-panel"><div class="data-tile"><div class="data-icon">🎒</div><div class="data-label">No inventário</div><div class="data-value">${inventoryUnits.toLocaleString('pt-PT')}</div></div><div class="data-tile"><div class="data-icon">🏷️</div><div class="data-label">À venda no Bazaar</div><div class="data-value">${cache.bazaar?(!cache.bazaar._error&&!cache.bazaar._fallbackError?listedUnits.toLocaleString('pt-PT'):'—'):'—'}</div></div><div class="data-tile"><div class="data-icon">📦</div><div class="data-label">Stock total teu</div><div class="data-value">${complete?ownedUnits.toLocaleString('pt-PT'):'—'}</div><div class="data-hint">${complete?'Inventário + Bazaar':'Dados incompletos — confirma os avisos'}</div></div></div>`;
+ const cards=rows.map(x=>`<div class="inv-row"><div class="inv-main"><div class="inv-name">${esc(x.name)}</div><div class="inv-id">Item ID ${x.id}</div></div><div class="inv-counts"><div class="inv-count"><strong>${x.held.toLocaleString('pt-PT')}</strong><span class="inv-count-label">Inventário</span></div><div class="inv-count"><strong>${x.sale.toLocaleString('pt-PT')}</strong><span class="inv-count-label">Bazaar</span></div><div class="inv-count total"><strong>${x.total.toLocaleString('pt-PT')}</strong><span class="inv-count-label">Total</span></div></div></div>`).join('');
+ const status=`<div class="tiny">Inventário consultado em ${cache.inventoryRaw?.fetchedAt?new Date(cache.inventoryRaw.fetchedAt).toLocaleTimeString('pt-PT'): '—'} (pedido sem cache) · ${raw.length} linhas de inventário (consulta global, com paginação) · ${onSale.length} anúncios teus reconhecidos no Bazaar · ${ids.size} tipos de item${cache.inventoryErrors?.length?' · Avisos: '+esc(cache.inventoryErrors.join(' | ')):''}${cache.bazaar?(cache.bazaar._error||cache.bazaar._fallbackError)?' · Bazaar: '+esc(cache.bazaar._error||cache.bazaar._fallbackError):'':''}</div>`;
+ $('inventoryData').innerHTML=summary+status+(cards?`<div class="inv-list">${cards}</div>`:'<div class="empty">Não foram encontrados itens para este filtro.</div>')+`<details class="data-debug"><summary>Diagnóstico (respostas da API)</summary><div class="tiny">Se os números não coincidirem, abre aqui e envia-me o conteúdo para ajustar ao formato exato.</div><pre>INVENTORY\n${esc(JSON.stringify(cache.inventoryRaw,null,2))}\n\nBAZAAR\n${esc(JSON.stringify(cache.bazaar,null,2))}</pre></details>`;
+}
+
+async function loadFaction(){if(!key){$('factionData').textContent='Configura primeiro a API Key.';$('chainData').textContent='Configura primeiro a API Key.';return}const [f,c]=await Promise.all([safe('/faction/basic'),safe('/faction/chain')]);cache.faction=f;cache.chain=c;$('factionData').innerHTML=f._error?'<span class="bad">'+esc(f._error)+'</span>':renderObject(f);$('chainData').innerHTML=c._error?'<span class="bad">'+esc(c._error)+'</span>':renderObject(c)}
+async function loadTravel(){if(!key){$('travelData').textContent='Configura primeiro a API Key.';return}const d=await safe('/user/travel');cache.travel=d;$('travelData').innerHTML=d._error?'<span class="bad">'+esc(d._error)+'</span>':renderTravel(d)}
+const TRAVEL_COUNTRIES={mex:'Mexico',cay:'Cayman Islands',can:'Canada',haw:'Hawaii',uni:'United Kingdom',arg:'Argentina',swi:'Switzerland',jap:'Japan',chi:'China',uae:'United Arab Emirates',sou:'South Africa'};
+async function fetchTravelStockSource(){const urls=['https://www.torn-tracker.com/api/open/v1/travel/stocks','https://yata.yt/api/v1/travel/export/'];let last='Não foi possível consultar uma fonte de stocks.';for(const url of urls){try{const r=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(j.countries||j.stocks)return {data:j,source:url.includes('torn-tracker')?'Torn Tracker Open Data':'YATA'};throw Error('Formato de resposta não reconhecido.')}catch(e){last=e.message}}throw Error(last+' Verifica se o browser permite ligações externas (CORS).')}
+function normalizeTravelStocks(j){const rows=[];if(Array.isArray(j?.countries)){j.countries.forEach(c=>(c.items||[]).forEach(i=>rows.push({country:c.country||'',countryName:c.name||TRAVEL_COUNTRIES[c.country]||c.country,itemId:Number(i.item_id),name:i.name||('Item #'+i.item_id),quantity:Number(i.quantity)||0,cost:Number(i.cost)||0,observedAt:i.observed_at||null,age:Number(i.age_s),reporters:Number(i.reporters),source:i.source||''})));}else if(j?.stocks){Object.entries(j.stocks).forEach(([code,c])=>(c?.stocks||[]).forEach(i=>rows.push({country:code,countryName:TRAVEL_COUNTRIES[code]||code,itemId:Number(i.id??i.item_id),name:i.name||('Item #'+(i.id??i.item_id)),quantity:Number(i.quantity)||0,cost:Number(i.cost)||0,observedAt:i.updated_at||i.timestamp||null,age:null,reporters:null,source:'YATA'})));}return rows.filter(x=>x.itemId&&x.quantity>0)}
+async function loadTravelStocks(){const box=$('travelStocksData'),status=$('travelStocksStatus');box.innerHTML='<div class="empty">A consultar stocks públicos…</div>';status.textContent='A obter dados sem utilizar a tua API key.';try{const result=await fetchTravelStockSource();cache.travelStocks=result.data;cache.travelStockRows=normalizeTravelStocks(result.data);cache.travelStockSource=result.source;cache.travelStocksFetchedAt=new Date();renderTravelStocks();status.textContent=`Fonte: ${result.source} · ${cache.travelStockRows.length} artigos com stock · Consultado ${cache.travelStocksFetchedAt.toLocaleTimeString('pt-PT')}`;if(!cache.travelStockRows.length)box.innerHTML='<div class="empty">A fonte respondeu, mas não devolveu artigos com stock positivo.</div>';}catch(e){status.textContent='Falha na consulta de stocks.';box.innerHTML='<div class="bad">'+esc(e.message)+'</div><div class="tiny">A consulta é pública e não utiliza a tua API key. Se o browser bloquear o acesso por CORS, teremos de usar outra forma de ligação.</div>'}}
+function renderTravelStocks(){const box=$('travelStocksData');if(!box)return;const country=$('travelStockCountry')?.value||'all',q=($('travelStockSearch')?.value||'').trim().toLowerCase();const rows=(cache.travelStockRows||[]).filter(x=>(country==='all'||x.country===country)&&(!q||(x.name+' '+x.itemId).toLowerCase().includes(q))).sort((a,b)=>a.countryName.localeCompare(b.countryName)||a.name.localeCompare(b.name));if(!rows.length){box.innerHTML='<div class="empty">Sem artigos com stock para este filtro. Atualiza os dados ou escolhe outro destino.</div>';return}box.innerHTML=rows.map((x,i)=>`<div class="item row" style="align-items:center;gap:10px"><div style="flex:1;min-width:0"><strong>${esc(x.name)}</strong><small>${esc(x.countryName)} · ID ${x.itemId} · ${x.reporters!=null?esc(x.reporters)+' reportes':'fonte '+esc(x.source||'YATA')}${x.age!=null?' · observado há '+duration(x.age):''}</small></div><div style="text-align:right;white-space:nowrap"><strong>${x.quantity.toLocaleString('pt-PT')} un.</strong><small style="display:block">Compra: ${money(x.cost)}</small></div><button onclick="selectTravelOpportunity(${i},'${esc(x.country)}',${x.itemId})" title="Calcular oportunidade">＋</button></div>`).join('')}
+function selectTravelOpportunity(index,code,id){const country=$('travelStockCountry')?.value||'all';const q=($('travelStockSearch')?.value||'').trim().toLowerCase();const rows=(cache.travelStockRows||[]).filter(x=>(country==='all'||x.country===country)&&(!q||(x.name+' '+x.itemId).toLowerCase().includes(q))).sort((a,b)=>a.countryName.localeCompare(b.countryName)||a.name.localeCompare(b.name));const x=rows[index];if(!x)return;cache.travelOpportunityItem=x;const sel=$('travelOppItem');sel.innerHTML=`<option value="${x.itemId}">${esc(x.name)} — ${esc(x.countryName)}</option>`;sel.value=String(x.itemId);$('travelOppSell').value='';$('travelOppQty').value='1';updateTravelOpportunity();$('travelOppNote').textContent=`Preço de compra observado: ${money(x.cost)} por unidade. Introduz o preço de venda esperado para calcular o lucro.`;document.getElementById('travelOppItem').scrollIntoView({behavior:'smooth',block:'center'})}
+function updateTravelOpportunity(){const x=cache.travelOpportunityItem;if(!x)return;const qty=Math.max(0,Number($('travelOppQty')?.value||0)),sell=Math.max(0,Number($('travelOppSell')?.value||0)),hours=Math.max(0,Number($('travelOppHours')?.value||0)),cost=qty*x.cost,profit=qty*(sell-x.cost),fmt=v=>'$'+v.toLocaleString('en-US',{maximumFractionDigits:0});$('travelOppCost').textContent=fmt(cost);$('travelOppProfit').textContent=$('travelOppSell').value?fmt(profit):'—';$('travelOppProfit').style.color=profit>=0?'var(--good)':'var(--bad)';$('travelOppPerHour').textContent=$('travelOppSell').value&&hours>0?fmt(profit/hours)+'/h':'—';$('travelOppStock').textContent=x.quantity.toLocaleString('pt-PT');$('travelOppNote').textContent=qty>x.quantity?'Atenção: a quantidade escolhida excede o stock observado.':`Destino: ${x.countryName}. O stock pode mudar antes da tua chegada.`}
+function saveTravelCalc(){const ids=['travelCalcDestination','travelCalcType','travelCalcCapacity','travelCalcBuy','travelCalcSell','travelCalcHours'];const v={};ids.forEach(id=>{const el=$(id);if(el)v[id]=el.value});localStorage.setItem('tcc_travel_calc',JSON.stringify(v));updateTravelCalc()}
+function updateTravelCalc(){const n=id=>Number($(id)?.value||0);const qty=Math.max(0,n('travelCalcCapacity')),buy=Math.max(0,n('travelCalcBuy')),sell=Math.max(0,n('travelCalcSell')),hours=Math.max(0,n('travelCalcHours'));const cost=qty*buy,profit=qty*(sell-buy),roi=cost>0?(profit/cost)*100:null;const money=x=>'$'+x.toLocaleString('en-US',{maximumFractionDigits:0});$('travelCalcCost').textContent=money(cost);$('travelCalcProfit').textContent=money(profit);$('travelCalcProfit').style.color=profit>=0?'var(--good)':'var(--bad)';$('travelCalcPerHour').textContent=hours>0?money(profit/hours)+'/h':'—';$('travelCalcRoi').textContent=roi===null?'—':roi.toFixed(1)+'%'}
+function initTravelCalc(){const v=readJSON('tcc_travel_calc',{});Object.entries(v||{}).forEach(([id,value])=>{const el=$(id);if(el)el.value=value});updateTravelCalc()}
+function saveLocal(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function addWatch(){const v=$('watchItem').value.trim();if(!v)return;if(!local.watchlist.includes(v))local.watchlist.push(v);saveLocal('tcc_watchlist',local.watchlist);$('watchItem').value='';renderWatch()}
+function renderWatch(){$('watchlist').innerHTML=local.watchlist.length?local.watchlist.map((x,i)=>`<div class="item row"><span style="flex:1">${esc(x)}</span><button onclick="removeWatch(${i})">×</button></div>`).join(''):'<div class="empty">Ainda não tens itens seguidos.</div>'}
+function removeWatch(i){local.watchlist.splice(i,1);saveLocal('tcc_watchlist',local.watchlist);renderWatch()}
+function addPlayer(){const v=$('playerId').value.trim();if(!/^\d+$/.test(v)){toast('Indica um Player ID numérico.');return}if(!local.players.includes(v))local.players.push(v);saveLocal('tcc_players',local.players);$('playerId').value='';renderPlayers()}
+function renderPlayers(){$('playersList').innerHTML=local.players.length?local.players.map((x,i)=>`<div class="item row"><span style="flex:1">Player ID <strong>${esc(x)}</strong></span><a class="btnlink" href="https://www.torn.com/profiles.php?XID=${encodeURIComponent(x)}" target="_blank" rel="noopener noreferrer">Perfil ↗</a><button onclick="removePlayer(${i})">×</button></div>`).join(''):'<div class="empty">Ainda não segues jogadores.</div>'}
+function removePlayer(i){local.players.splice(i,1);saveLocal('tcc_players',local.players);renderPlayers()}
+async function searchTargets(){const name=$('targetSearchName').value.trim();if(name.length<2){toast('Escreve pelo menos 2 caracteres do nome.');return}if(!key){toast('Configura primeiro a API Key.');return}$('targetSearchResults').innerHTML='<div class="empty">A pesquisar…</div>';const d=await safe('/user/search',{name});if(d._error){$('targetSearchResults').innerHTML='<div class="bad">'+esc(d._error)+'</div>';return}const rows=first(d,['users','data.users','results','data'])||[];const list=Array.isArray(rows)?rows:[];targetSearchCache={};list.forEach(u=>{const id=String(u.id??u.player_id??'');if(/^\d+$/.test(id))targetSearchCache[id]=String(u.name||'')});$('targetSearchResults').innerHTML=list.length?list.map(u=>`<div class="item row"><div style="flex:1"><strong>${esc(u.name||'Jogador')}</strong><small>ID ${esc(u.id??u.player_id??'—')} · Level ${esc(u.level??'—')} · ${esc(u.status?.description||u.status||'Estado não indicado')}</small></div><button onclick="prepareTarget('${esc(u.id??u.player_id??'')}')">Adicionar</button></div>`).join(''):'<div class="empty">Sem resultados. Confirma o nome ou tenta uma pesquisa mais curta.</div>'+renderObject(d)}
+function prepareTarget(id){if(!/^\d+$/.test(String(id))){toast('O resultado não tem um ID válido.');return}$('targetId').value=String(id);$('targetName').value=targetSearchCache[String(id)]||'';$('targetMug').value='0';$('targetWar').value='0';toast('Jogador colocado na ficha. Escolhe as prioridades e guarda.')}
+function saveTargets(){saveLocal('tcc_targets',local.targets)}
+function clearTargetForm(){['targetId','targetName','targetStats','targetSource','targetNotes'].forEach(id=>$(id).value='');$('targetMug').value='0';$('targetWar').value='0'}
+function addTarget(){const id=$('targetId').value.trim();if(!/^\d+$/.test(id)){toast('Indica um Player ID numérico.');return}let t=local.targets.find(x=>x.id===id);if(!t){t={id,created:new Date().toISOString()};local.targets.push(t)}t.name=$('targetName').value.trim();t.mug=Number($('targetMug').value);t.war=Number($('targetWar').value);t.stats=$('targetStats').value.trim();t.source=$('targetSource').value.trim();t.notes=$('targetNotes').value.trim();t.updated=new Date().toISOString();saveTargets();clearTargetForm();renderTargets();toast('Target guardado neste dispositivo.')}
+function targetCard(t,kind){const score=kind==='mug'?t.mug:t.war;return `<div class="item"><div class="row"><div style="flex:1"><strong>${esc(t.name||'Player '+t.id)}</strong><small>ID ${esc(t.id)} · Prioridade ${score?score+'/5':'por classificar'}</small></div><span class="pill">${kind==='mug'?'MUG':'WAR'}</span></div>${t.stats?`<small>Battle stats: ${esc(t.stats)} · ${esc(t.source||'Fonte/data não indicada')}</small><br>`:''}${t.notes?`<small>${esc(t.notes)}</small><br>`:''}<div class="toolbar"><button onclick="loadTargetDetails('${esc(t.id)}')">Mais informação</button><button onclick="loadFFEstimate('${esc(t.id)}')">Estimar Battle Stats</button><button onclick="loadTornStatsSpy('${esc(t.id)}')">Consultar Spy</button><button onclick="showLoadoutInfo('${esc(t.id)}')">Equipment / Loadout</button><a class="btnlink" href="https://www.torn.com/profiles.php?XID=${encodeURIComponent(t.id)}" target="_blank" rel="noopener noreferrer">Abrir perfil ↗</a><button onclick="editTarget('${esc(t.id)}')">Editar</button><button onclick="deleteTarget('${esc(t.id)}')">Remover</button></div><div id="targetDetails_${esc(t.id)}" class="target-details" style="display:none;margin-top:10px"></div><div id="targetFF_${esc(t.id)}" class="target-details" style="margin-top:10px"></div><div id="targetSpy_${esc(t.id)}" class="target-details" style="margin-top:10px"></div><div id="targetLoadout_${esc(t.id)}" class="target-details" style="margin-top:10px"></div></div>`}
+async function loadFFEstimate(id){
+ const box=$('targetFF_'+id);if(!box)return;
+ const cfg=readJSON('tcc_external_apis',{}),ffKey=String(cfg.ffKey||'').trim();
+ if(!ffKey){box.innerHTML='<div class="notice">Configura uma Torn API Key registada no FFScouter em APIs → FFScouter. Não é usada automaticamente a key principal.</div>';return}
+ box.innerHTML='<div class="empty">A consultar FFScouter…</div>';
+ try{
+  const url='https://ffscouter.com/api/v1/get-stats?'+new URLSearchParams({key:ffKey,targets:String(id)}).toString();
+  const r=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store'});
+  const d=await r.json();if(!r.ok)throw Error('HTTP '+r.status);
+  if(!Array.isArray(d)){if(d.error||d.message)throw Error(d.error||d.message);throw Error('Resposta inesperada do FFScouter.');}
+  const x=d.find(v=>String(v.player_id)===String(id));
+  if(!x||x.no_data){box.innerHTML='<div class="empty">O FFScouter ainda não tem uma estimativa pública para este jogador.</div>';return}
+  const updated=x.last_updated?new Date(typeof x.last_updated==='number'?x.last_updated*1000:x.last_updated).toLocaleString('pt-PT'):'—';
+  const total=x.bs_estimate_human||x.bs_estimate||'—',ff=x.fair_fight??'—',bss=x.bss_public??'—',source=x.source||'FFScouter';
+  box.innerHTML='<div class="item"><div class="row" style="justify-content:space-between"><strong>FFScouter · estimativa pública</strong><span class="pill">Não é spy</span></div>'+targetDetailRow('Battle Stats estimadas',total)+targetDetailRow('Fair Fight estimado',ff)+targetDetailRow('Battle Stat Score (BSS)',bss)+targetDetailRow('Fonte',source)+targetDetailRow('Última atualização',updated)+'<div class="tiny" style="margin-top:7px">Estimativa do total, não fornece divisão fiável entre STR, DEF, SPD e DEX. Não substitui um spy.</div></div>';
+  const t=local.targets.find(v=>String(v.id)===String(id));if(t){t.stats=String(total);t.source='FFScouter · '+updated;saveTargets()}
+ }catch(e){box.innerHTML='<div class="bad">Não foi possível consultar FFScouter: '+esc(e.message)+'. Se for erro de rede/CORS, o browser pode estar a bloquear a ligação direta. <a href="https://ffscouter.com/player-view" target="_blank" rel="noopener noreferrer">Abrir consulta FFScouter ↗</a></div>'}
+}
+
+async function loadTornStatsSpy(id){
+ const box=$('targetSpy_'+id);if(!box)return;box.style.display='block';
+ const cfg=readJSON('tcc_external_apis',{}),tsKey=String(cfg.tsKey||'').trim();
+ if(!tsKey){box.innerHTML='<div class="notice">Configura a tua TornStats API Key em APIs → TornStats. É uma chave própria do TornStats, não a chave principal do Torn.</div>';return}
+ box.innerHTML='<div class="empty">A consultar spy no TornStats…</div>';
+ try{
+  const url='https://www.tornstats.com/api/v2/'+encodeURIComponent(tsKey)+'/spy/user/'+encodeURIComponent(id);
+  const r=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();
+  if(!r.ok||d.status===false||d.error)throw Error(d.message||d.error||'HTTP '+r.status);
+  const c=d.compare||{},spy=c.spy||d.spy||{};
+  if(!spy.status||!Number.isFinite(Number(spy.total))){box.innerHTML='<div class="empty">O TornStats não encontrou um spy disponível para este jogador. '+esc(spy.message||d.message||'')+'</div>';return}
+  const stamp=Number(c.timestamp||spy.timestamp||0),date=stamp?new Date(stamp*1000).toLocaleString('pt-PT'):(spy.difference||'Data não indicada');
+  const type=({'faction-spy':'Spy da facção','personal-spy':'Spy pessoal','faction-share':'Partilha da facção'})[spy.type]||spy.type||'Spy';
+  const stats=[['Strength',spy.strength],['Defense',spy.defense],['Speed',spy.speed],['Dexterity',spy.dexterity],['Total',spy.total]];
+  box.innerHTML='<div class="item"><div class="row" style="justify-content:space-between"><strong>TornStats · Spy</strong><span class="pill ok">Dados reportados</span></div>'+targetDetailRow('Tipo',type)+stats.map(([n,v])=>targetDetailRow(n,v==null?null:Number(v).toLocaleString('pt-PT'))).join('')+targetDetailRow('Fair Fight bonus',spy.fair_fight_bonus)+targetDetailRow('Data do spy',date)+'<div class="tiny" style="margin-top:7px">Valores provenientes do relatório TornStats; não são estimativas. Confirma sempre a data antes de usar em decisões de guerra.</div></div>';
+  const t=local.targets.find(v=>String(v.id)===String(id));if(t){t.spy={type,stats:Object.fromEntries(stats),timestamp:stamp||null,source:'TornStats'};saveTargets()}
+ }catch(e){box.innerHTML='<div class="bad">Erro ao consultar TornStats: '+esc(e.message)+'. Se for bloqueio CORS, será necessário um intermediário autorizado.</div>'}
+}
+function showLoadoutInfo(id){const box=$('targetLoadout_'+id);if(!box)return;box.style.display='block';box.innerHTML='<div class="item"><strong>Torn Intel · Enemy Loadouts</strong><p class="tiny">O loadout só existe quando foi observado por um utilizador do CAT Script. Inclui armas, armadura, mods, bonuses e tipo de build; pode não corresponder ao equipamento atual. A funcionalidade Enemy Loadouts requer Torn Intel Pro.</p><div class="toolbar"><a class="btnlink primary" href="https://torn-intel.com/" target="_blank" rel="noopener noreferrer">Abrir Torn Intel ↗</a><a class="btnlink" href="https://www.torn.com/forums.php?f=67&t=16537021" target="_blank" rel="noopener noreferrer">CAT Script / instruções ↗</a><a class="btnlink" href="https://www.torn.com/profiles.php?XID='+encodeURIComponent(id)+'" target="_blank" rel="noopener noreferrer">Perfil do jogador ↗</a></div><div class="tiny">Não existe endpoint público documentado para consultar estes loadouts diretamente no Command Center. Não vou simular uma resposta nem recolher dados por scraping.</div></div>'}
+
+function detailValue(v){if(v===null||v===undefined||v==='')return '—';if(typeof v==='object')return esc(v.name||v.description||v.title||JSON.stringify(v));return esc(v)}
+function targetDetailRow(label,value){return `<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><small>${esc(label)}</small><strong style="text-align:right;margin-left:10px">${detailValue(value)}</strong></div>`}
+async function loadTargetDetails(id){const box=$('targetDetails_'+id);if(!box)return;if(box.style.display!=='none'&&box.dataset.loaded==='yes'){box.style.display='none';return}box.style.display='block';box.innerHTML='<div class="empty">A carregar informação pública do jogador…</div>';if(!key){box.innerHTML='<div class="bad">Configura a tua API Key para consultar os detalhes.</div>';return}const [pr,fa,ps]=await Promise.all([safe('/user/'+encodeURIComponent(id)+'/profile'),safe('/user/'+encodeURIComponent(id)+'/faction'),safe('/user/'+encodeURIComponent(id)+'/personalstats')]);const p=pr.profile||pr;const f=fa.faction||fa;const st=ps.personalstats||ps;const errors=[pr,fa,ps].filter(x=>x._error).map(x=>x._error);const status=p.status||{};const life=p.life||{};const last=p.last_action||{};const rows=[targetDetailRow('Nível',p.level),targetDetailRow('Rank',p.rank),targetDetailRow('Idade',p.age!=null?p.age+' dias':null),targetDetailRow('Estado',status.description||status.state),targetDetailRow('Última ação',last.relative||last.status),targetDetailRow('Vida',life.current!=null?life.current+' / '+(life.maximum??'?'):null),targetDetailRow('Faction',f.name||p.faction?.name),targetDetailRow('Faction ID',f.id||p.faction?.id)];const statRows=Object.entries(st).filter(([k,v])=>typeof v==='number'||typeof v==='string').slice(0,8).map(([k,v])=>targetDetailRow(k.replaceAll('_',' '),v)).join('');box.innerHTML=`<strong>Informação pública · Torn API</strong>${rows.join('')}${statRows?'<div style="margin-top:8px"><strong>Personal stats</strong>'+statRows+'</div>':''}${errors.length?'<div class="tiny bad" style="margin-top:8px">Alguns dados não foram disponibilizados: '+esc(errors.join(' · '))+'</div>':''}<div class="tiny" style="margin-top:8px">Dados sujeitos às permissões da API e à disponibilidade do Torn. Os battle stats não são estimados automaticamente.</div>`;box.dataset.loaded='yes'}
+function renderTargets(){const mug=[...local.targets].filter(t=>t.mug>0).sort((a,b)=>b.mug-a.mug),war=[...local.targets].filter(t=>t.war>0).sort((a,b)=>b.war-a.war);$('mugTargets').innerHTML=mug.length?mug.map(t=>targetCard(t,'mug')).join(''):'<div class="empty">Ainda não classificaste targets para Mug.</div>';$('warTargets').innerHTML=war.length?war.map(t=>targetCard(t,'war')).join(''):'<div class="empty">Ainda não classificaste targets para War.</div>'}
+function editTarget(id){const t=local.targets.find(x=>x.id===id);if(!t)return;$('targetId').value=t.id;$('targetName').value=t.name||'';$('targetMug').value=String(t.mug||0);$('targetWar').value=String(t.war||0);$('targetStats').value=t.stats||'';$('targetSource').value=t.source||'';$('targetNotes').value=t.notes||'';window.scrollTo({top:0,behavior:'smooth'})}
+function deleteTarget(id){local.targets=local.targets.filter(t=>t.id!==id);saveTargets();renderTargets();toast('Target removido.')}
+function updateModuleStatus(){const entries=[['Perfil e barras',!!cache.profile],['City shops',!!cache.city],['Bazaar',!!cache.bazaar],['Item Market',!!cache.itemmarket],['Inventory',!!cache.inventoryRaw],['Faction e chain',!!cache.faction&&!!cache.chain],['Travel',!!cache.travel],['Target Finder','manual']];$('moduleStatus').innerHTML=entries.map(([n,v])=>'<div class="item">'+esc(n)+' <span class="pill">'+(v===true?'Dados carregados':v==='manual'?'Classificação manual':'Por carregar')+'</span></div>').join('')}
+function exportData(){const b=new Blob([JSON.stringify({version:3,exported:new Date().toISOString(),watchlist:local.watchlist,players:local.players,targets:local.targets},null,2)],{type:'application/json'});const a=document.createElement('a');const u=URL.createObjectURL(b);a.href=u;a.download='torn-command-center-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function importData(e){const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d!=='object')throw Error();local.watchlist=Array.isArray(d.watchlist)?d.watchlist:[];local.players=Array.isArray(d.players)?d.players:[];local.targets=Array.isArray(d.targets)?d.targets:[];saveLocal('tcc_watchlist',local.watchlist);saveLocal('tcc_players',local.players);saveTargets();renderWatch();renderPlayers();renderTargets();toast('Backup importado.')}catch{toast('Ficheiro inválido ou incompatível.')}finally{$('importFile').value=''}};r.readAsText(f)}
+
+let deferredInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;$('installAppBtn').style.display='inline-block'});
+window.addEventListener('appinstalled',()=>{$('installAppBtn').style.display='none';deferredInstallPrompt=null;toast('Torn Command Center instalado!')});
+async function installApp(){
+ if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice?.outcome==='accepted')toast('Instalação iniciada.');return}
+ toast('No Chrome: menu ⋮ → Adicionar ao ecrã inicial / Instalar aplicação.');
+}
+
+function validHttpUrl(value){try{const u=new URL(value);return u.protocol==='https:'||u.protocol==='http:'}catch{return false}}
+function saveExternalApis(){
+ const ids=['tsUrl','tsKey','ffKey'];
+ for(const id of ['tsUrl']){const v=$(id).value.trim();if(v&&!validHttpUrl(v)){toast('URL inválido em '+id+'. Usa http:// ou https://');return}}
+ ids.forEach(id=>externalApis[id]=$(id).value.trim());
+ delete externalApis.yataKey; delete externalApis.weav3rKey; delete externalApis.yataUrl; delete externalApis.weav3rUrl;
+ localStorage.setItem('tcc_external_apis',JSON.stringify(externalApis));if($('ffStatus'))$('ffStatus').textContent=externalApis.ffKey?'Key FFScouter guardada localmente. Só será enviada quando pedires uma estimativa.':'Sem key FFScouter configurada.';toast('Configurações guardadas localmente.');
+}
+function saveCustomApi(){const name=$('customApiName').value.trim(),url=$('customApiUrl').value.trim();if(!name||!url||!validHttpUrl(url)){toast('Indica um nome e um URL válido (http/https).');return}externalApis.customApiName=name;externalApis.customApiUrl=url;localStorage.setItem('tcc_external_apis',JSON.stringify(externalApis));$('customApiStatus').textContent='Guardado: '+name+' · '+url;toast('Serviço personalizado guardado.')}
+function openSavedApi(id){const v=$(id).value.trim();if(!validHttpUrl(v)){toast('Introduz primeiro um URL válido.');return}const a=document.createElement('a');a.href=v;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir';a.style.position='fixed';a.style.left='-9999px';document.body.appendChild(a);a.click();a.remove()}
+// Torn public events: read the public ICS feed and show a simple date-filtered list.
+let tornCalendarEvents=[];
+function eventDateKey(d){return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
+function eventDateFromIcs(v){if(!v)return null;const raw=v.split(':').pop().trim();if(/^\d{8}$/.test(raw))return new Date(Date.UTC(+raw.slice(0,4),+raw.slice(4,6)-1,+raw.slice(6,8)));const m=raw.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/);if(!m)return null;return new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)))}
+function icsUnescape(v){return String(v||'').replace(/\\n/gi,' · ').replace(/\\,/g,',').replace(/\\;/g,';').replace(/\\\\/g,'\\')}
+function parseTornIcs(src){const lines=src.replace(/\r?\n[ \t]/g,'').split(/\r?\n/),out=[];let e=null;for(const line of lines){if(line==='BEGIN:VEVENT'){e={};continue}if(line==='END:VEVENT'){if(e?.start&&e.summary){let end=e.end||e.start;if(e.allDay&&end>e.start)end=new Date(end.getTime()-86400000);out.push({title:icsUnescape(e.summary),description:icsUnescape(e.description),start:e.start,end,allDay:e.allDay,link:e.url||'https://www.torn.ing/calendar'})}e=null;continue}if(!e)continue;const ix=line.indexOf(':');if(ix<0)continue;const prop=line.slice(0,ix),val=line.slice(ix+1);if(prop.startsWith('DTSTART')){e.start=eventDateFromIcs(val);e.allDay=/VALUE=DATE/.test(prop)||/^\d{8}$/.test(val)}else if(prop.startsWith('DTEND'))e.end=eventDateFromIcs(val);else if(prop==='SUMMARY')e.summary=val;else if(prop==='DESCRIPTION')e.description=val;else if(prop==='URL')e.url=val}return out.sort((a,b)=>a.start-b.start)}
+function setEventRange(days){const from=new Date(),to=new Date();to.setDate(to.getDate()+days);$('eventsFrom').value=eventDateKey(from);$('eventsTo').value=eventDateKey(to);renderTornEvents()}
+function renderTornEvents(){const box=$('tornEventsList');if(!box)return;const from=$('eventsFrom')?.value||eventDateKey(new Date()),to=$('eventsTo')?.value||eventDateKey(new Date(Date.now()+90*86400000));if(from>to){box.innerHTML='<div class="empty">A data inicial tem de ser anterior à data final.</div>';return}const rows=tornCalendarEvents.filter(e=>eventDateKey(e.end)>=from&&eventDateKey(e.start)<=to);if(!rows.length){box.innerHTML='<div class="empty">Não há eventos publicados neste intervalo. Podes alargar as datas ou consultar o calendário oficial.</div>';return}box.innerHTML=rows.map(e=>{const same=eventDateKey(e.start)===eventDateKey(e.end);const dates=same?e.start.toLocaleDateString('pt-PT',{timeZone:'UTC',day:'2-digit',month:'short',year:'numeric'}):e.start.toLocaleDateString('pt-PT',{timeZone:'UTC',day:'2-digit',month:'short'})+' – '+e.end.toLocaleDateString('pt-PT',{timeZone:'UTC',day:'2-digit',month:'short',year:'numeric'});const time=e.allDay?'Dia inteiro':e.start.toLocaleTimeString('pt-PT',{timeZone:'UTC',hour:'2-digit',minute:'2-digit'})+' TCT';return `<div class="item"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div style="min-width:0;flex:1"><strong>${esc(e.title)}</strong><small>${esc(dates)}${e.allDay?'':' · '+esc(time)}</small>${e.description?`<div class="tiny" style="margin-top:4px">${esc(e.description)}</div>`:''}</div><span class="pill" style="white-space:nowrap">${e.start>Date.now()?'A chegar':e.end<Date.now()?'Terminado':'A decorrer'}</span></div></div>`}).join('')}
+async function loadTornEvents(force=false){const status=$('eventsStatus');if(!status)return;if(!force&&tornCalendarEvents.length){renderTornEvents();return}status.textContent='A atualizar…';$('tornEventsList').innerHTML='<div class="empty">A obter eventos públicos…</div>';try{const url='https://www.torn.ing/calendar.ics';const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const txt=await res.text();const parsed=parseTornIcs(txt);if(!parsed.length)throw Error('O feed não devolveu eventos');tornCalendarEvents=parsed;status.textContent=parsed.length+' eventos · atualizado '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});renderTornEvents()}catch(err){status.textContent='Feed indisponível';$('tornEventsList').innerHTML='<div class="empty">Não foi possível carregar automaticamente o calendário ('+esc(err.message)+'). Abre o <a href="https://www.torn.ing/calendar" target="_blank" rel="noopener noreferrer">calendário Torn</a> ou tenta novamente mais tarde. Se o browser bloquear o acesso externo (CORS), o feed não pode ser lido diretamente a partir deste HTML local.</div>'}}
+
+let lootRefreshTimer=null,lootAlarmTimer=null,lootRowsCache=[];
+const LOOT_LEVELS=[2,3,4,5];
+function defaultLootAlarmPrefs(){return {levels:{2:false,3:true,4:true,5:false},leadMinutes:{2:5,3:5,4:5,5:5},npcs:{}}}
+let lootAlarmPrefs=Object.assign(defaultLootAlarmPrefs(),readJSON('tcc_loot_alarm_prefs',{}));
+lootAlarmPrefs.levels=Object.assign(defaultLootAlarmPrefs().levels,lootAlarmPrefs.levels||{});
+lootAlarmPrefs.leadMinutes=Object.assign(defaultLootAlarmPrefs().leadMinutes,lootAlarmPrefs.leadMinutes||{});
+lootAlarmPrefs.npcs=lootAlarmPrefs.npcs||{};
+function saveLootAlarmPrefs(){localStorage.setItem('tcc_loot_alarm_prefs',JSON.stringify(lootAlarmPrefs));renderLootAlarmSettings(lootRowsCache)}
+function setLootLevelAlarm(level,on){lootAlarmPrefs.levels[level]=!!on;saveLootAlarmPrefs()}
+function setLootLeadTime(level,value){const n=Math.max(1,Math.min(60,Number(value)||5));lootAlarmPrefs.leadMinutes[level]=n;localStorage.setItem('tcc_loot_alarm_prefs',JSON.stringify(lootAlarmPrefs))}
+function setLootNpcAlarm(id,on){lootAlarmPrefs.npcs[id]=!!on;localStorage.setItem('tcc_loot_alarm_prefs',JSON.stringify(lootAlarmPrefs));renderLootAlarmSettings(lootRowsCache)}
+function toggleAllLootNpcs(){const rows=lootRowsCache;const allOn=rows.length&&rows.every(([id])=>lootAlarmPrefs.npcs[id]!==false);rows.forEach(([id])=>lootAlarmPrefs.npcs[id]=!allOn);localStorage.setItem('tcc_loot_alarm_prefs',JSON.stringify(lootAlarmPrefs));renderLootAlarmSettings(rows)}
+function renderLootAlarmSettings(rows=[]){const levels=$('lootLevelAlarmSettings'),npcs=$('lootNpcAlarmSettings');if(levels)levels.innerHTML='<div class="tiny" style="margin-bottom:5px">Níveis de loot e antecedência do aviso</div>'+LOOT_LEVELS.map(l=>`<div class="row" style="justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><label class="row" style="gap:8px;flex:1"><input type="checkbox" style="width:19px;height:19px" ${lootAlarmPrefs.levels[l]?'checked':''} onchange="setLootLevelAlarm(${l},this.checked)"><span>Loot level ${l}</span></label><label class="row" style="gap:5px;white-space:nowrap"><span class="tiny">Avisar</span><select style="width:76px;padding:6px" onchange="setLootLeadTime(${l},this.value)">${[1,3,5,10,15,30,60].map(m=>`<option value="${m}" ${Number(lootAlarmPrefs.leadMinutes[l])===m?'selected':''}>${m} min</option>`).join('')}</select><span class="tiny">antes</span></label></div>`).join('');if(npcs){if(!rows.length){npcs.innerHTML='<div class="tiny">Atualiza os loot timers para carregar a lista de NPCs.</div>';return}npcs.innerHTML=rows.map(([id,n])=>`<label class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)"><span>${esc(n.name||'NPC '+id)}</span><input type="checkbox" style="width:20px;height:20px" ${lootAlarmPrefs.npcs[id]!==false?'checked':''} onchange="setLootNpcAlarm('${id}',this.checked)"></label>`).join('')}}
+function checkLootAlarms(){const now=Math.floor(Date.now()/1000),fired=readJSON('tcc_loot_alarms_fired',{});let changed=false;for(const [id,n] of lootRowsCache){if(lootAlarmPrefs.npcs[id]===false)continue;for(const level of LOOT_LEVELS){if(!lootAlarmPrefs.levels[level])continue;const ts=Number(n['loot_'+level]);if(!Number.isFinite(ts)||ts<=0)continue;const lead=Math.max(1,Number(lootAlarmPrefs.leadMinutes[level])||5)*60;const alarmKey=id+'_'+level+'_'+ts;if(now>=ts-lead&&now<ts&&!fired[alarmKey]){sendTccNotice('loot_level',(n.name||'NPC '+id)+' — Loot level '+level,'Spawn previsto dentro de '+lootAlarmPrefs.leadMinutes[level]+' minutos.');fired[alarmKey]=Date.now();changed=true}}}if(changed){const keys=Object.keys(fired);if(keys.length>500)keys.sort((a,b)=>fired[a]-fired[b]).slice(0,keys.length-500).forEach(k=>delete fired[k]);localStorage.setItem('tcc_loot_alarms_fired',JSON.stringify(fired))}}
+function lootCountdown(ts){const sec=Math.max(0,Number(ts)-Math.floor(Date.now()/1000));if(!Number.isFinite(sec))return '—';const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;return (d?d+'d ':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function renderLoot(data){const rows=Object.entries(data||{}).filter(([id,v])=>/^\d+$/.test(id)&&v&&typeof v==='object');lootRowsCache=rows;renderLootAlarmSettings(rows);checkLootAlarms();if(!rows.length){$('lootData').innerHTML='<div class="empty">A fonte não devolveu NPCs reconhecíveis. Confirma a API key do TornStats.</div>'+renderObject(data);return}$('lootData').innerHTML=rows.map(([id,n])=>{const levels=[2,3,4,5].map(l=>({l,ts:Number(n['loot_'+l])})).filter(x=>Number.isFinite(x.ts)&&x.ts>0);const next=levels.find(x=>x.ts>Date.now()/1000);return `<div class="item"><div class="row" style="justify-content:space-between"><strong>${esc(n.name||'NPC '+id)}</strong><span class="pill">${esc(n.status||'Estado desconhecido')}</span></div><div class="tiny">${n.hosp_out?'Hospital out: '+dateValue(n.hosp_out):'Estado atual'} · Atualizado: ${n.updated?dateValue(n.updated):'—'}</div><div class="data-panel" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px">${levels.map(x=>`<div class="data-tile"><div class="data-label">Loot level ${x.l}</div><div class="data-value" data-loot-ts="${x.ts}">${x.ts<=Date.now()/1000?'Disponível':lootCountdown(x.ts)}</div><div class="data-hint">${dateValue(x.ts)}</div></div>`).join('')}</div><div class="tiny ${next?'warn':'ok'}">${next?'Próximo nível: '+next.l+' · '+dateValue(next.ts):'Sem próximo nível futuro indicado'}</div></div>`}).join('');if(lootRefreshTimer)clearInterval(lootRefreshTimer);lootRefreshTimer=setInterval(()=>document.querySelectorAll('[data-loot-ts]').forEach(el=>{const ts=Number(el.dataset.lootTs);el.textContent=ts<=Date.now()/1000?'Disponível':lootCountdown(ts)}),1000)}
+async function loadLoot(){const cfg=readJSON('tcc_external_apis',{});const k=String(cfg.tsKey||'').trim();if(!k){$('lootData').innerHTML='<div class="empty">Para ver os timers dentro da app, adiciona a tua TornStats API Key em APIs → TornStats. Não coloques a chave aqui no chat. Também podes consultar os timers públicos nos links acima.</div>';return}$('lootData').innerHTML='<div class="empty">A carregar loot timers do TornStats…</div>';try{const r=await fetch('https://www.tornstats.com/api/v2/'+encodeURIComponent(k)+'/loot',{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||d.status===false||d.error)throw Error(d.message||d.error||'Erro HTTP '+r.status);renderLoot(d);$('lootUpdated').textContent='Atualizado '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});}catch(e){$('lootData').innerHTML='<div class="bad">Não foi possível carregar o feed TornStats: '+esc(e.message)+'. Podes usar os timers públicos enquanto verificamos a ligação.</div>';}}
+function startLootAlarmChecks(){if(lootAlarmTimer)clearInterval(lootAlarmTimer);checkLootAlarms();lootAlarmTimer=setInterval(checkLootAlarms,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkLootAlarms()})}
+function loadExternalApis(){Object.entries(externalApis).forEach(([id,value])=>{if($(id))$(id).value=value||''});if(externalApis.customApiName&&externalApis.customApiUrl)$('customApiStatus').textContent='Guardado: '+externalApis.customApiName+' · '+externalApis.customApiUrl;const cfg=readJSON('tcc_external_apis',{});if(cfg.yataKey||cfg.weav3rKey){delete cfg.yataKey;delete cfg.weav3rKey;delete cfg.yataUrl;delete cfg.weav3rUrl;localStorage.setItem('tcc_external_apis',JSON.stringify(cfg));}}
+renderNotificationSettings();loadAlarmMonitorSettings();renderWarSchedule();startWarReminderChecks();startLootAlarmChecks();renderLootAlarmSettings([]);initTravelCalc();renderCityDrops();startResourceTimerTicker();
+setEventRange(90);loadTornEvents();
+loadExternalApis();
+if(key){$('apiKey').value=key;connect()}else updateModuleStatus();if($('ffKey'))$('ffKey').value=externalApis.ffKey||'';if($('ffStatus'))$('ffStatus').textContent=externalApis.ffKey?'Key FFScouter guardada localmente.':'Sem key FFScouter configurada.';renderWatch();renderPlayers();renderTargets();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
