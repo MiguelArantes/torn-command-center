@@ -1,5 +1,7 @@
-const CACHE_NAME = "torn-command-center-v2";
+const CACHE_NAME = "torn-command-center-v3";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/tcc.svg"];
+
+self.addEventListener("message", event => { if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting(); });
 
 self.addEventListener("install", event => {
   event.waitUntil(
