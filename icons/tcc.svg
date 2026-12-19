@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="96" fill="#0b1018"/>
+<path d="M70 365 165 170h55l-95 195zM198 365l95-195h55l-95 195zM326 365l95-195h45l-95 195z" fill="#f0b84b"/>
+<path d="M78 398h356" stroke="#f0b84b" stroke-width="16" stroke-linecap="round"/>
+<text x="256" y="455" font-family="Arial,sans-serif" font-size="38" font-weight="800" text-anchor="middle" fill="#e9f0f8">COMMAND CENTER</text>
+</svg>
