@@ -1,4 +1,4 @@
-const CACHE_NAME = "torn-command-center-v45";
+const CACHE_NAME = "torn-command-center-v46";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/tcc-192.png"];
 const BG_DB = "tcc-background-v1";
 const BG_TAG = "tcc-alert-check";
@@ -163,11 +163,12 @@ async function backgroundCheck() {
     await logEvent("info","Corridas avaliadas",{returned:races.length,finished:finished.length,firstCheck:claim.firstCheck,newFinished:claim.newIds.length});
     for(const entry of finished) if(claim.newIds.includes(entry.id)) {
       const race=entry.race;
-      const position=race.position??race.place??race.rank??race.results?.[0]?.position;
+      const mine=(race.results||[]).find(result=>cfg.playerId!=null&&String(result.driver_id)===String(cfg.playerId));
+      const position=mine?.position??race.position??race.place??race.rank;
       const track=race.track_name??race.track?.name??"";
-      const title=race.title||"Corrida";
-      const result=[title,position!=null?"Posição: "+position:"",track].filter(Boolean).join(" · ");
-      await notify("race_finished","🏁 Corrida terminada",result||"A tua corrida terminou. Abre o TCC para consultar o resultado.",prefs);
+      const title=race.title||"Race";
+      const result=[title,track,position!=null?"Position #"+position:"",mine?.car_item_name||""].filter(Boolean).join(" · ");
+      await notify("race_finished","🏁 Race finished",result||"Your race has finished. Open TCC to see the result.",prefs);
     }
   }
   const rankedWar=warsResult.status==="fulfilled"?(warsResult.value.wars?.ranked??null):null;
