@@ -233,23 +233,48 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
  <div class="notice" style="margin-top:12px">A integração usa o endpoint de loot documentado pelo TornStats. A agenda de ataques planeados do Loot Rangers não é a mesma coisa que os loot timers; não vou apresentar horários planeados sem uma fonte de dados confirmada.</div>
 </section>
 <section id="racing" class="section">
- <div class="topline"><div><h1>🏁 Racing</h1><div class="muted">Corridas, carros, pistas e recordes — API oficial Torn</div></div><button class="primary" onclick="loadRacing(true)">↻ Refresh</button></div>
+ <div class="topline"><div><h1>🏁 Racing</h1><div class="muted">Your racing career · cars · races · tracks · records</div></div><button class="primary" onclick="loadRacing(true)">↻ Refresh</button></div>
  <div class="toolbar" style="display:flex;gap:6px;flex-wrap:wrap">
-  <button onclick="setRacingView('overview')">Overview</button><button onclick="setRacingView('races')">Available Races</button><button onclick="setRacingView('my')">My Races</button><button onclick="setRacingView('cars')">My Cars</button><button onclick="setRacingView('tracks')">Tracks & Records</button>
+  <button onclick="setRacingView('overview')">Overview</button><button onclick="setRacingView('races')">Race Browser</button><button onclick="setRacingView('my')">My Races</button><button onclick="setRacingView('cars')">My Garage</button><button onclick="setRacingView('tracks')">Tracks & Records</button>
  </div>
- <div id="racingStatus" class="tiny" style="margin:8px 0">Loading data de Racing…</div>
- <div id="racingOverview" class="racing-view"><div class="grid">
-  <div class="card"><div class="klabel">Racing Skill</div><div class="kpi" id="racingSkill">—</div></div>
-  <div class="card"><div class="klabel">Driving Class</div><div class="kpi" id="racingClass">—</div></div>
-  <div class="card"><div class="klabel">Total Points Earned</div><div class="kpi" id="racingPoints">—</div></div>
-  <div class="card"><div class="klabel">Available Points</div><div class="kpi" id="racingPointsAvailable">—</div><div class="tiny">Check in Raceway — not exposed by Torn API</div></div>
-  <div class="card"><div class="klabel">Registered Cars</div><div class="kpi" id="racingCarsCount">—</div></div>
- </div><div class="card" style="margin-top:10px"><h2>Recent Races</h2><div id="racingRecent" class="list"><div class="empty">A carregar…</div></div></div></div>
- <div id="racingRaces" class="racing-view" style="display:none"><div class="card"><div class="row" style="flex-wrap:wrap"><label style="flex:1">Race Type<select id="racingCategory" onchange="loadRacingRaces()"><option value="available">Available to Join</option><option value="in_progress">In Progress</option><option value="finished">Completed</option></select></label><label style="flex:1">Limite<select id="racingLimit" onchange="loadRacingRaces()"><option>20</option><option>50</option><option>100</option></select></label></div><div id="racingRacesList" class="list"></div></div></div>
- <div id="racingMy" class="racing-view" style="display:none"><div class="card"><h2>Personal History</h2><div id="racingMyList" class="list"></div><h2 style="margin-top:16px">Personal Records</h2><div id="racingMyRecords" class="list"></div></div></div>
- <div id="racingCars" class="racing-view" style="display:none"><div class="card"><h2>Registered Cars</h2><div id="racingCarsList" class="list"></div></div></div>
- <div id="racingTracks" class="racing-view" style="display:none"><div class="card"><h2>Pistas</h2><div id="racingTracksList" class="list"></div><div class="row" style="margin-top:12px"><label style="flex:1">Pista<select id="racingTrackSelect" onchange="loadRacingRecords()"></select></label><label style="flex:1">Classe<select id="racingRecordClass" onchange="loadRacingRecords()"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select></label></div><div id="racingRecordsList" class="list"></div></div></div>
- <div class="notice" style="margin-top:10px">A API permite consultar corridas e resultados, mas não permite inscrever o jogador numa corrida. Usa o Torn para entrar na corrida. O histórico pessoal e os carros inscritos podem exigir uma API Key com acesso Minimal.</div>
+ <div id="racingStatus" class="tiny" style="margin:8px 0">Loading Racing data…</div>
+ <div id="racingOverview" class="racing-view">
+  <div class="grid">
+   <div class="card"><div class="klabel">Racing Skill</div><div class="kpi" id="racingSkill">—</div><div class="tiny">Official API value</div></div>
+   <div class="card"><div class="klabel">Driver Class</div><div class="kpi" id="racingClass">—</div><div class="tiny">Not exposed by the official API</div></div>
+   <div class="card"><div class="klabel">Points Earned</div><div class="kpi" id="racingPoints">—</div></div>
+   <div class="card"><div class="klabel">Available Points</div><div class="kpi" id="racingPointsAvailable">—</div><div class="tiny" id="racingPointsBreakdown">Earned minus points spent on all enlisted cars</div></div>
+   <div class="card"><div class="klabel">Registered Cars</div><div class="kpi" id="racingCarsCount">—</div></div>
+  </div>
+  <div class="grid" style="margin-top:10px">
+   <div class="card"><div class="klabel">Races Entered</div><div class="kpi" id="racingEntered">—</div></div>
+   <div class="card"><div class="klabel">Races Won</div><div class="kpi" id="racingWon">—</div></div>
+   <div class="card"><div class="klabel">Win Rate</div><div class="kpi" id="racingWinRate">—</div></div>
+  </div>
+  <div class="card" style="margin-top:10px">
+   <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>🏁 Race Finish Alerts</h2><span id="racingAlertPermission" class="pill">Checking…</span></div>
+   <p class="muted">Get a notification when one of your races changes to Finished. The TCC checks while open and uses background checks when your browser supports them.</p>
+   <div class="toolbar"><button class="primary" onclick="requestNotificationPermission()">Enable notifications</button><button onclick="showTab('more')">Notification settings</button></div>
+   <div id="racingAlertStatus" class="tiny">Alerts use the Race finished preference in More → Notifications.</div>
+  </div>
+  <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center"><h2>Recent Races</h2><button onclick="setRacingView('my')">Full history ↗</button></div><div id="racingRecent" class="list"><div class="empty">Loading…</div></div></div>
+  <div class="card" style="margin-top:10px"><h2>Garage Snapshot</h2><div id="racingGarageSummary" class="list"><div class="empty">Loading…</div></div></div>
+ </div>
+ <div id="racingRaces" class="racing-view" style="display:none">
+  <div class="card"><div class="row" style="flex-wrap:wrap;align-items:end"><label style="flex:1">Race category<select id="racingCategory" onchange="loadRacingRaces()"><option value="available">Available to Join</option><option value="official">Official</option><option value="custom">Custom</option></select></label><label style="flex:1">Limit<select id="racingLimit" onchange="loadRacingRaces()"><option>20</option><option>50</option><option>100</option></select></label><button class="primary" onclick="loadRacingRaces()">Refresh races</button></div><div id="racingRacesList" class="list"></div></div>
+ </div>
+ <div id="racingMy" class="racing-view" style="display:none">
+  <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>Personal Race History</h2><button onclick="loadRacingPersonal()">↻ Refresh</button></div><div id="racingMySummary" class="tiny"></div><div id="racingMyList" class="list"></div></div>
+  <div class="card" style="margin-top:10px"><h2>My Track Records</h2><div id="racingMyRecords" class="list"></div></div>
+ </div>
+ <div id="racingCars" class="racing-view" style="display:none">
+  <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>My Garage</h2><button onclick="loadRacingCars()">↻ Refresh</button></div><div id="racingCarsSummary" class="tiny"></div><div id="racingCarsList" class="list"></div></div>
+  <div class="card" style="margin-top:10px"><h2>Car Upgrade Catalogue</h2><div id="racingUpgradesList" class="list"></div></div>
+ </div>
+ <div id="racingTracks" class="racing-view" style="display:none">
+  <div class="card"><h2>Race Tracks</h2><div id="racingTracksList" class="list"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><label style="flex:1">Track<select id="racingTrackSelect" onchange="loadRacingRecords()"></select></label><label style="flex:1">Car class<select id="racingRecordClass" onchange="loadRacingRecords()"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select></label></div><div id="racingRecordsList" class="list"></div></div>
+ </div>
+ <div class="notice" style="margin-top:10px">Race registration and car upgrades cannot be performed through the read-only Torn API. Open Torn to join a race or manage your cars.</div>
 </section>
 <section id="calendar" class="section">
  <div class="topline"><div><h1>Events Torn</h1><div class="muted">Upcoming Events, em lista simples</div></div><button class="primary" onclick="loadTornEvents(true)">↻ Refresh</button></div>
@@ -1024,6 +1049,87 @@ async function loadRacingTracks(){if(!racingData.tracks.length){const d=await sa
 function renderRacingTracks(){const rows=racingData.tracks||[];$('racingTracksList').innerHTML=rows.length?rows.map(racingItem).join(''):'<div class="empty">No tracks available.</div>';const sel=$('racingTrackSelect');if(sel){const old=sel.value;sel.innerHTML=rows.map(x=>'<option value="'+esc(x.id??x.track_id)+'">'+esc(racingLabel(x))+'</option>').join('');if(old)sel.value=old;if(rows.length)loadRacingRecords()}}
 async function loadRacingRecords(){const id=$('racingTrackSelect')?.value;if(!id)return;const d=await safe('/racing/'+encodeURIComponent(id)+'/records',{cat:$('racingRecordClass').value});const rows=racingRows(d,'records','racing.records','data.records');$('racingRecordsList').innerHTML=d._error?'<div class="notice">'+esc(d._error)+'</div>':rows.length?rows.map(racingItem).join(''):'<div class="empty">Sem recordes para esta pista e classe.</div>'}
 
+function loadExternalApis(){Object.entries(externalApis).forEach(([id,value])=>{if($(id))$(id).value=value||''});if(externalApis.customApiName&&externalApis.customApiUrl)$('customApiStatus').textContent='Guardado: '+externalApis.customApiName+' · '+externalApis.customApiUrl;const cfg=readJSON('tcc_external_apis',{});if(cfg.yataKey||cfg.weav3rKey){delete cfg.yataKey;delete cfg.weav3rKey;delete cfg.yataUrl;delete cfg.weav3rUrl;localStorage.setItem('tcc_external_apis',JSON.stringify(cfg));}}
+renderNotificationSettings();loadAlarmMonitorSettings();refreshTccLogs();renderWarSchedule();startWarReminderChecks();startLootAlarmChecks();renderLootAlarmSettings([]);initTravelCalc();renderCityDrops();startResourceTimerTicker();
+setEventRange(90);loadTornEvents();
+loadExternalApis();
+if(key){$('apiKey').value=key;connect()}else updateModuleStatus();if($('ffKey'))$('ffKey').value=externalApis.ffKey||'';if($('ffStatus'))$('ffStatus').textContent=externalApis.ffKey?'Key FFScouter guardada localmente.':'Sem key FFScouter configurada.';renderWatch();renderPlayers();renderTargets();
+if('serviceWorker'in navigator)window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();await syncBackgroundConfig();await updateBackgroundStatus()}catch(e){console.warn('PWA update check failed',e)}});
+</script></body></htmllet racingData={tracks:[],cars:[],upgrades:[],races:[],myRaces:[],myRecords:[],enlistedCars:[],stats:null};
+function racingRows(o,...paths){for(const p of paths){let v=o;for(const k of p.split('.'))v=v?.[k];if(Array.isArray(v))return v;}return Array.isArray(o)?o:[]}
+function racingNum(v){const n=Number(v);return Number.isFinite(n)?n:null}
+function racingTime(v){const n=racingNum(v);return n?new Date(n*1000).toLocaleString('en-GB'):'—'}
+function racingClock(v){const n=racingNum(v);if(n===null||n<0)return '—';const h=Math.floor(n/3600),m=Math.floor(n%3600/60),sec=Math.floor(n%60);return h+'h '+String(m).padStart(2,'0')+'m '+String(sec).padStart(2,'0')+'s'}
+function racingTrack(id){return racingData.tracks.find(x=>String(x.id)===String(id))}
+function racingCar(id){return racingData.cars.find(x=>String(x.car_item_id)===String(id))}
+function racingUpgrade(id){return racingData.upgrades.find(x=>String(x.id)===String(id))}
+function racingStatusLabel(v){return ({open:'Open',in_progress:'In progress',finished:'Finished'})[String(v||'').toLowerCase()]||String(v||'Unknown')}
+function racingRaceCard(r,personal=false){
+ const track=racingTrack(r.track_id),schedule=r.schedule||{},req=r.requirements||{},status=String(r.status||'').toLowerCase();
+ const resultRows=Array.isArray(r.results)?r.results:[],mine=resultRows.find(x=>String(x.driver_id)===String(cache.profile?.id));
+ const meta=[r.is_official?'Official':'Custom',racingStatusLabel(status),r.laps?r.laps+' laps':null,track?.title||track?.name||('Track #'+(r.track_id??'?')),r.participants?.current!=null?(r.participants.current+'/'+r.participants.maximum+' drivers'):null].filter(Boolean);
+ const timing=[schedule.start?'Start: '+racingTime(schedule.start):null,schedule.end?'End: '+racingTime(schedule.end):null,schedule.join_until&&status==='open'?'Join until: '+racingTime(schedule.join_until):null].filter(Boolean);
+ const requirements=[req.car_class?'Car class '+req.car_class:null,req.driver_class?'Driver class '+req.driver_class:null,req.car_item_id?'Required car ID '+req.car_item_id:null,req.requires_stock_car?'Stock car required':null,req.requires_password?'Password required':null,req.join_fee!=null?'Join fee '+money(req.join_fee):null].filter(Boolean);
+ const outcome=mine?('Your result: '+(mine.position!=null?'#'+mine.position:'—')+(mine.has_crashed?' · Crashed':'')+(mine.race_time!=null?' · '+Number(mine.race_time).toFixed(3)+'s':'')):personal&&r.skill_gain!=null?'Skill gain: +'+r.skill_gain:null;
+ const id=String(r.id??'');
+ return '<div class="item"><div class="row" style="justify-content:space-between;gap:8px;align-items:center"><strong>'+esc(r.title||('Race #'+id))+'</strong><span class="pill '+(status==='finished'?'ok':status==='in_progress'?'warn':'')+'">'+esc(racingStatusLabel(status))+'</span></div><small>'+esc(meta.join(' · '))+'</small>'+(timing.length?'<small>'+esc(timing.join(' · '))+'</small>':'')+(requirements.length?'<small>Requirements: '+esc(requirements.join(' · '))+'</small>':'')+(outcome?'<small><strong>'+esc(outcome)+'</strong></small>':'')+'<div class="toolbar"><button onclick="loadRaceDetails(\''+esc(id)+'\')">Results & participants</button><a class="btnlink" href="https://www.torn.com/page.php?sid=racing&raceID='+encodeURIComponent(id)+'" target="_blank" rel="noopener noreferrer">Open in Torn ↗</a></div><div id="raceDetails_'+esc(id)+'" class="tiny"></div></div>';
+}
+function racingHistoryCard(r){
+ const results=Array.isArray(r.results)?r.results:[],mine=results.find(x=>String(x.driver_id)===String(cache.profile?.id)),track=racingTrack(r.track_id);
+ const position=mine?.position,won=position===1;
+ const bits=[track?.title||track?.name||('Track #'+(r.track_id??'?')),r.laps?(r.laps+' laps'):null,racingStatusLabel(r.status),mine?.car_item_name||null,mine?.car_class?'Class '+mine.car_class:null,mine?.race_time!=null?Number(mine.race_time).toFixed(3)+'s':null,r.skill_gain!=null?'Skill +'+r.skill_gain:null].filter(Boolean);
+ return '<div class="item"><div class="row" style="justify-content:space-between;gap:8px"><strong>'+esc(r.title||('Race #'+r.id))+'</strong><span class="pill '+(won?'ok':'')+'">'+(position!=null?'#'+position:(r.status==='in_progress'?'In progress':'—'))+'</span></div><small>'+esc(bits.join(' · '))+'</small><div class="toolbar"><button onclick="loadRaceDetails(\''+esc(r.id)+'\')">Details</button><a class="btnlink" href="https://www.torn.com/page.php?sid=racing&raceID='+encodeURIComponent(r.id)+'" target="_blank" rel="noopener noreferrer">Open in Torn ↗</a></div><div id="raceDetails_'+esc(r.id)+'" class="tiny"></div></div>';
+}
+function racingCarCard(car){
+ const catalog=racingCar(car.car_item_id),parts=(car.parts||[]).map(racingUpgrade).filter(Boolean);
+ const stats=['top_speed','acceleration','braking','handling','safety','dirt','tarmac'].map(k=>[k.replace('_',' '),car[k]??catalog?.[k]]).filter(x=>x[1]!=null);
+ const winRate=Number(car.races_entered)>0?Math.round(Number(car.races_won||0)/Number(car.races_entered)*100):0;
+ return '<div class="item"><div class="row" style="justify-content:space-between;gap:8px"><strong>'+esc(car.car_name||car.car_item_name||catalog?.car_item_name||('Car #'+car.id))+'</strong><span class="pill">'+esc(car.class||catalog?.class||'—')+'</span></div><small>'+esc([car.car_item_name||catalog?.car_item_name,'ID '+car.id,car.is_removed?'Removed':'Enlisted',money(car.worth||0)].filter(Boolean).join(' · '))+'</small><div class="grid" style="margin-top:8px">'+stats.map(x=>'<div><div class="tiny">'+esc(x[0])+'</div><strong>'+esc(x[1])+'</strong></div>').join('')+'</div><small>'+esc('Points spent: '+Number(car.points_spent||0).toLocaleString('en-US')+' · Races: '+Number(car.races_entered||0)+' · Wins: '+Number(car.races_won||0)+' · Win rate: '+winRate+'%')+'</small><small>Installed upgrades ('+parts.length+'): '+esc(parts.map(x=>x.name).join(', ')||'No upgrade names returned')+'</small></div>';
+}
+function racingUpgradeCard(u){return '<div class="item"><div class="row" style="justify-content:space-between;gap:8px"><strong>'+esc(u.name)+'</strong><span class="pill">Class '+esc(u.class_required)+'</span></div><small>'+esc([u.category,u.subcategory,'Upgrade #'+u.id].filter(Boolean).join(' · '))+'</small><small>'+esc(u.description||'')+'</small><small>Cost: '+Number(u.cost?.points||0).toLocaleString('en-US')+' points · '+money(u.cost?.cash||0)+'</small></div>'}
+function setRacingView(v){document.querySelectorAll('.racing-view').forEach(x=>x.style.display='none');const el=$('racing'+v[0].toUpperCase()+v.slice(1));if(el)el.style.display='block';if(v==='races')loadRacingRaces();if(v==='my')loadRacingPersonal();if(v==='cars')loadRacingCars();if(v==='tracks')loadRacingTracks()}
+function renderRacingAlertStatus(){const p=$('racingAlertPermission'),s=$('racingAlertStatus');if(p)p.textContent=('Notification'in window)?({granted:'Notifications allowed',denied:'Notifications blocked',default:'Permission needed'}[Notification.permission]||'Unavailable'):'Not supported';if(s)s.textContent=alarmMonitorPrefs.enabled===false?'Automatic monitoring is disabled in More → Monitoring.':('Race finished alerts are '+(notificationPrefs.race_finished===false?'disabled':'enabled')+'. '+(alarmMonitorPrefs.enabled===false?'':'Monitoring checks every '+(alarmMonitorPrefs.interval||30)+' seconds while the app is open; background delivery depends on browser support.'));
+}
+async function loadRacing(force=false){
+ if(!key){$('racingStatus').textContent='Configure your Torn API Key first.';return}
+ $('racingStatus').textContent='Loading all official Racing data…';
+ const jobs=await Promise.all([
+  safe('/user/personalstats',{cat:'racing'}),safe('/user/enlistedcars'),safe('/racing/cars'),safe('/racing/carupgrades'),safe('/racing/tracks'),safe('/user/races',{limit:100}),safe('/user/racingrecords')
+ ]);
+ const [personal,enlisted,cars,upgrades,tracks,myRaces,myRecords]=jobs;
+ racingData.stats=personal.personalstats?.racing||personal.personalstats||null;
+ racingData.enlistedCars=racingRows(enlisted,'enlistedcars');
+ racingData.cars=racingRows(cars,'cars');
+ racingData.upgrades=racingRows(upgrades,'carupgrades');
+ racingData.tracks=racingRows(tracks,'tracks');
+ racingData.myRaces=racingRows(myRaces,'races');
+ racingData.myRecords=racingRows(myRecords,'racingrecords');
+ const stats=racingData.stats||{},entered=racingNum(stats.races?.entered),won=racingNum(stats.races?.won),earned=racingNum(stats.points),skill=racingNum(stats.skill);
+ const spent=racingData.enlistedCars.reduce((sum,c)=>sum+(racingNum(c.points_spent)??0),0);
+ const pointsComplete=!enlisted._error&&racingData.enlistedCars.every(c=>racingNum(c.points_spent)!==null);
+ const available=earned!==null&&pointsComplete?earned-spent:null;
+ $('racingSkill').textContent=skill===null?'—':skill.toLocaleString('en-US');
+ $('racingClass').textContent='—';
+ $('racingPoints').textContent=earned===null?'—':earned.toLocaleString('en-US');
+ $('racingPointsAvailable').textContent=available===null?'—':available>=0?available.toLocaleString('en-US'):'Check data';
+ $('racingPointsBreakdown').textContent=available===null?'Could not verify every enlisted car.':earned.toLocaleString('en-US')+' earned − '+spent.toLocaleString('en-US')+' spent on '+racingData.enlistedCars.length+' cars.';
+ $('racingCarsCount').textContent=enlisted._error?'—':racingData.enlistedCars.length.toLocaleString('en-US');
+ $('racingEntered').textContent=entered===null?'—':entered.toLocaleString('en-US');
+ $('racingWon').textContent=won===null?'—':won.toLocaleString('en-US');
+ $('racingWinRate').textContent=entered>0&&won!==null?(won/entered*100).toFixed(1)+'%':'—';
+ const errors=jobs.map((x,i)=>x._error?['Personal stats','Enlisted cars','Car catalogue','Upgrade catalogue','Tracks','Race history','Personal records'][i]+': '+x._error:null).filter(Boolean);
+ $('racingStatus').textContent='Updated '+new Date().toLocaleTimeString('en-GB')+(errors.length?' · '+errors.length+' API issue(s)':' · All Racing sources loaded');
+ $('racingRecent').innerHTML=myRaces._error?'<div class="notice">'+esc(myRaces._error)+'</div>':racingData.myRaces.length?racingData.myRaces.slice(0,5).map(racingHistoryCard).join(''):'<div class="empty">No personal races returned.</div>';
+ $('racingGarageSummary').innerHTML=enlisted._error?'<div class="notice">'+esc(enlisted._error)+'</div>':racingData.enlistedCars.length?racingData.enlistedCars.slice(0,3).map(c=>'<div class="item"><strong>'+esc(c.car_name||c.car_item_name||('Car #'+c.id))+'</strong><small>Class '+esc(c.class||'—')+' · '+Number(c.points_spent||0)+' points spent · '+Number(c.races_won||0)+' wins</small></div>').join(''):'<div class="empty">No enlisted cars.</div>';
+ if(errors.length)$('racingStatus').title=errors.join('\n');
+ renderRacingAlertStatus();
+}
+async function loadRacingRaces(){const box=$('racingRacesList');if(!box)return;box.innerHTML='<div class="empty">Loading races…</div>';const cat=$('racingCategory').value,limit=$('racingLimit').value,d=await safe('/racing/races',{cat,limit});racingData.races=racingRows(d,'races');box.innerHTML=d._error?'<div class="notice">'+esc(d._error)+'</div>':racingData.races.length?racingData.races.map(r=>racingRaceCard(r)).join(''):'<div class="empty">No races returned for this category.</div>'}
+async function loadRacingPersonal(){const box=$('racingMyList');box.innerHTML='<div class="empty">Loading personal history…</div>';const [r,rec]=await Promise.all([safe('/user/races',{limit:100}),safe('/user/racingrecords')]);racingData.myRaces=racingRows(r,'races');racingData.myRecords=racingRows(rec,'racingrecords');box.innerHTML=r._error?'<div class="notice">'+esc(r._error)+'</div>':racingData.myRaces.length?racingData.myRaces.map(racingHistoryCard).join(''):'<div class="empty">No history available.</div>';const rows=racingData.myRecords;$('racingMyRecords').innerHTML=rec._error?'<div class="notice">'+esc(rec._error)+'</div>':rows.length?rows.map(t=>'<div class="item"><strong>'+esc(t.track?.name||('Track #'+t.track?.id))+'</strong>'+((t.records||[]).map(x=>'<small>'+esc(x.car_name)+' · '+esc(x.lap_time)+' ms</small>').join(''))+'</div>').join(''):'<div class="empty">No personal records available.</div>';$('racingMySummary').textContent=racingData.myRaces.length+' races returned · '+rows.length+' track record groups.'}
+async function loadRacingCars(){const box=$('racingCarsList');box.innerHTML='<div class="empty">Loading garage and upgrades…</div>';const [d,u]=await Promise.all([safe('/user/enlistedcars'),safe('/racing/carupgrades')]);racingData.enlistedCars=racingRows(d,'enlistedcars');racingData.upgrades=racingRows(u,'carupgrades');box.innerHTML=d._error?'<div class="notice">'+esc(d._error)+'</div>':racingData.enlistedCars.length?racingData.enlistedCars.map(racingCarCard).join(''):'<div class="empty">No enlisted cars returned. This endpoint requires Minimal access.</div>';$('racingCarsSummary').textContent=d._error?'Garage unavailable':racingData.enlistedCars.length+' cars · '+racingData.enlistedCars.reduce((n,c)=>n+Number(c.points_spent||0),0).toLocaleString('en-US')+' upgrade points spent.';$('racingUpgradesList').innerHTML=u._error?'<div class="notice">'+esc(u._error)+'</div>':racingData.upgrades.length?racingData.upgrades.map(racingUpgradeCard).join(''):'<div class="empty">No upgrade catalogue returned.</div>'}
+async function loadRacingTracks(){if(!racingData.tracks.length){const d=await safe('/racing/tracks');racingData.tracks=racingRows(d,'tracks')}const box=$('racingTracksList');box.innerHTML=racingData.tracks.length?racingData.tracks.map(t=>'<div class="item"><strong>'+esc(t.title||('Track #'+t.id))+'</strong><small>'+esc(t.description||'')+'</small><small>Track ID: '+esc(t.id)+'</small></div>').join(''):'<div class="empty">No tracks available.</div>';const sel=$('racingTrackSelect');if(sel){const old=sel.value;sel.innerHTML=racingData.tracks.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title||('Track #'+t.id))+'</option>').join('');if(old)sel.value=old;if(racingData.tracks.length)loadRacingRecords()}}
+async function loadRacingRecords(){const id=$('racingTrackSelect')?.value;if(!id)return;const d=await safe('/racing/'+encodeURIComponent(id)+'/records',{cat:$('racingRecordClass').value});const rows=racingRows(d,'records');$('racingRecordsList').innerHTML=d._error?'<div class="notice">'+esc(d._error)+'</div>':rows.length?rows.map((r,i)=>'<div class="item"><strong>#'+(i+1)+' · '+esc(r.driver_name)+'</strong><small>'+esc(r.car_item_name)+' · '+Number(r.lap_time).toFixed(3)+'s · Driver ID '+esc(r.driver_id)+'</small></div>').join(''):'<div class="empty">No records for this track and class.</div>'}
+async function loadRaceDetails(id){const box=$('raceDetails_'+id);if(!box)return;box.innerHTML='Loading official race results…';const d=await safe('/racing/'+encodeURIComponent(id)+'/race');if(d._error){box.innerHTML='<span class="bad">'+esc(d._error)+'</span>';return}const r=d.race||{},track=racingTrack(r.track_id),results=Array.isArray(r.results)?r.results:[];const rows=results.slice().sort((a,b)=>(a.position??999)-(b.position??999));box.innerHTML='<div class="data-group"><div class="data-row"><span>Track</span><strong>'+esc(track?.title||('Track #'+r.track_id))+'</strong></div><div class="data-row"><span>Status</span><strong>'+esc(racingStatusLabel(r.status))+'</strong></div><div class="data-row"><span>Schedule</span><strong>'+esc(racingTime(r.schedule?.start))+' → '+esc(racingTime(r.schedule?.end))+'</strong></div><div class="data-row"><span>Participants</span><strong>'+esc(r.participants?.current??results.length)+'</strong></div></div><strong style="display:block;margin-top:8px">Final results</strong>'+(rows.length?rows.map(p=>'<div class="data-row"><span>'+(p.position!=null?'#'+p.position:'—')+' · '+esc(p.car_item_name)+' · '+esc(p.car_class)+'</span><strong>'+esc(p.race_time!=null?Number(p.race_time).toFixed(3)+'s':(p.has_crashed?'Crashed':'—'))+'</strong></div>').join(''):'<div class="empty">Results are not available yet.</div>')}
 function loadExternalApis(){Object.entries(externalApis).forEach(([id,value])=>{if($(id))$(id).value=value||''});if(externalApis.customApiName&&externalApis.customApiUrl)$('customApiStatus').textContent='Guardado: '+externalApis.customApiName+' · '+externalApis.customApiUrl;const cfg=readJSON('tcc_external_apis',{});if(cfg.yataKey||cfg.weav3rKey){delete cfg.yataKey;delete cfg.weav3rKey;delete cfg.yataUrl;delete cfg.weav3rUrl;localStorage.setItem('tcc_external_apis',JSON.stringify(cfg));}}
 renderNotificationSettings();loadAlarmMonitorSettings();refreshTccLogs();renderWarSchedule();startWarReminderChecks();startLootAlarmChecks();renderLootAlarmSettings([]);initTravelCalc();renderCityDrops();startResourceTimerTicker();
 setEventRange(90);loadTornEvents();
