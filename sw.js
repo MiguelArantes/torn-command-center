@@ -1,4 +1,4 @@
-const CACHE_NAME = "torn-command-center-v16";
+const CACHE_NAME = "torn-command-center-v17";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/tcc-192.png"];
 const BG_DB = "tcc-background-v1";
 const BG_TAG = "tcc-alert-check";
@@ -51,8 +51,10 @@ async function bgSet(key,value) {
     tx.onerror=()=>{db.close();reject(tx.error)};
   });
 }
-async function torn(path,key) {
-  const response=await fetch(TORN_API+path,{headers:{Authorization:"ApiKey "+key,Accept:"application/json"},cache:"no-store"});
+async function torn(path,key,params={}) {
+  const url=new URL(TORN_API+path);
+  for(const [name,value] of Object.entries(params)) if(value!==undefined&&value!==null&&value!=="") url.searchParams.set(name,String(value));
+  const response=await fetch(url.toString(),{headers:{Authorization:"ApiKey "+key,Accept:"application/json"},cache:"no-store"});
   const data=await response.json();
   if(!response.ok || data.error) throw new Error(data.error?.error||data.error?.message||("Torn API HTTP "+response.status));
   return data;
@@ -63,15 +65,15 @@ function num(v) {
 }
 async function notify(id,title,body,prefs) {
   if(prefs && prefs[id]===false) return;
-  await self.registration.showNotification(title,{body,tag:"tcc-"+id,renotify:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}});
+  await self.registration.showNotification(title,{body,tag:"tcc-"+id+"-"+Date.now(),renotify:true,requireInteraction:true,vibrate:[200,100,200],silent:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}});
 }
 async function backgroundCheck() {
   const cfg=await bgGet("config");
   if(!cfg || !cfg.key || cfg.monitor?.enabled===false) return;
   if(typeof navigator!=="undefined" && navigator.onLine===false) return;
   const prefs=cfg.notifications||{},monitor=cfg.monitor||{},states=(await bgGet("alarm-states"))||{};
-  const jobs=await Promise.allSettled([torn("/user/bars",cfg.key),torn("/user/cooldowns",cfg.key),torn("/user/money",cfg.key)]);
-  const [barsResult,cooldownsResult,moneyResult]=jobs;
+  const jobs=await Promise.allSettled([torn("/user/bars",cfg.key),torn("/user/cooldowns",cfg.key),torn("/user/money",cfg.key),torn("/user/races",cfg.key,{limit:100})]);
+  const [barsResult,cooldownsResult,moneyResult,racesResult]=jobs;
   if(barsResult.status==="fulfilled") {
     const raw=barsResult.value, bars=raw.bars||raw;
     for(const k of ["energy","nerve","happy"]) {
@@ -116,6 +118,35 @@ async function backgroundCheck() {
       if(previous!==undefined&&cash-Number(previous)>=Math.max(1,Number(monitor.cashIncreaseThreshold)||100000))
         await notify("cash_increase","Cash on Hand aumentou","Aumentou $"+(cash-Number(previous)).toLocaleString("en-US")+". Saldo: $"+cash.toLocaleString("en-US")+".",prefs);
       await bgSet("cash-last",cash);
+    }
+  }
+  if(racesResult.status==="fulfilled") {
+    const raw=racesResult.value;
+    const races=raw.races||raw.user?.races||raw.data?.races||(Array.isArray(raw)?raw:[]);
+    const seen=(await bgGet("racing-finished-seen"))||null;
+    const finished=[];
+    for(const race of races) {
+      if(!race||typeof race!=="object") continue;
+      const id=String(race.id??race.race_id??race.racing_id??"");
+      if(!id) continue;
+      const status=String(race.status??race.state??"").toLowerCase();
+      const done=/finish|complete|ended|over/.test(status)||race.completed===true||race.finished===true;
+      if(done) finished.push({id,race});
+    }
+    if(seen===null) {
+      await bgSet("racing-finished-seen",finished.map(x=>x.id));
+    } else {
+      const known=new Set(seen);
+      for(const entry of finished) if(!known.has(entry.id)) {
+        const race=entry.race;
+        const position=race.position??race.place??race.rank;
+        const track=race.track_name??race.track?.name??"";
+        const car=race.car_name??race.car?.name??"";
+        const result=[position!=null?"Posição: "+position:"",track,car].filter(Boolean).join(" · ");
+        await notify("race_finished","🏁 Corrida terminada",result||"A tua corrida terminou. Abre o TCC para consultar o resultado.",prefs);
+        known.add(entry.id);
+      }
+      await bgSet("racing-finished-seen",Array.from(known).slice(-300));
     }
   }
   if(cfg.war?.start) {
