@@ -929,7 +929,19 @@ function checkChainWatchThresholds(){
 }
 async function refreshChainFromApi(){
  if(chainWatchBusy||!key)return;chainWatchBusy=true;
- try{const ch=await safe('/faction/chain');if(!ch._error){cache.chain=ch;renderChainWatch(ch);$('chainUpdated').textContent='Chain API updated: '+new Date().toLocaleTimeString('pt-PT')}else $('chainUpdated').textContent='Chain API error: '+ch._error}
+ const previousDeadline=window.tccChainDeadline||0,previousChainId=String(window.tccChainId||'');
+ try{
+  const ch=await safe('/faction/chain');
+  if(!ch._error){
+   const fresh=chainPayload(ch),freshId=String(fresh?.id??''),freshTimeout=Number(fresh?.timeout);
+   const expectedRemaining=previousDeadline?Math.max(0,(previousDeadline-Date.now())/1000):0;
+   const chainChanged=previousChainId&&freshId&&freshId!==previousChainId;
+   const timerIncreased=Number.isFinite(freshTimeout)&&previousDeadline>0&&freshTimeout>expectedRemaining+1;
+   cache.chain=ch;renderChainWatch(ch);
+   if(chainAttackAlarmActive&&(chainChanged||timerIncreased||!fresh||freshTimeout<=0))acknowledgeChainAttackAlarm();
+   $('chainUpdated').textContent='Chain API updated: '+new Date().toLocaleTimeString('pt-PT');
+  }else $('chainUpdated').textContent='Chain API error: '+ch._error;
+ }
  finally{chainWatchBusy=false}
 }
 function chainPayload(d){return d?.chain??d?.faction?.chain??null}
