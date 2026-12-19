@@ -111,7 +111,7 @@ nav button .ico{flex:0 0 22px}
 <div id="toast"></div>
 <main>
 <section id="home" class="section active">
- <div class="topline"><div><h1>Dashboard</h1><div class="muted" id="welcome">Liga a tua API Key para começar.</div></div><button class="primary" onclick="refreshAll()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Dashboard</h1><div class="muted" id="welcome">Liga a tua API Key para começar.</div></div><button class="primary" onclick="refreshAll()">↻ Atualizar</button></div>
  <div class="grid">
   <div class="card"><div class="klabel">Level</div><div class="kpi" id="level">—</div><div class="tiny" id="rank">Perfil</div></div>
   <div class="card"><div class="klabel">Cash</div><div class="kpi" id="money">—</div><div class="tiny">Saldo disponível</div></div>
@@ -132,15 +132,15 @@ nav button .ico{flex:0 0 22px}
  <div class="topline"><div><h1>Market & Trading</h1><div class="muted">Prices, bazaar e oportunidades</div></div><button class="primary" onclick="loadMarket()">↻</button></div>
  <div class="grid">
   <div class="card wide"><h2>O teu Bazaar</h2><div class="muted tiny">Os teus listings, quantidades e preços. O total próprio é calculado com inventário + Bazaar, sem descontar o que está à venda.</div><div id="bazaar" class="empty">Carrega para consultar os teus listings.</div></div>
-  <div class="card wide"><h2>Mercado de Bazaars — TornW3B</h2><p class="muted tiny">Search preços e quantidades agregados pelo TornW3B. Não usa nem envia a tua API Key para este serviço.</p><div class="row"><input id="publicBazaarItem" placeholder="Name ou Item ID (ex.: Xanax / 206)"><button class="primary" onclick="loadPublicBazaars()">Compare</button></div><div id="publicBazaars" class="empty" style="margin-top:8px">Search um item para consultar listings de outros jogadores.</div><div class="toolbar"><a class="btnlink" href="https://weav3r.dev/" target="_blank" rel="noopener noreferrer">Open TornW3B ↗</a></div></div>
-  <div class="card wide"><h2>Item Market — listings por item</h2><div class="row"><input id="marketItemId" inputmode="numeric" placeholder="Item ID (ex.: 206)"><button onclick="loadItemMarket()">Search</button></div><div id="itemmarket" class="empty" style="margin-top:8px">Consulta separada ao Item Market oficial.</div></div>
+  <div class="card wide"><h2>Mercado de Bazaars — TornW3B</h2><p class="muted tiny">Search preços e quantidades agregados pelo TornW3B. Não usa nem envia a tua API Key para este serviço.</p><div class="row"><input id="publicBazaarItem" placeholder="Name ou Item ID (ex.: Xanax / 206)"><button class="primary" onclick="loadPublicBazaars()">Comparar</button></div><div id="publicBazaars" class="empty" style="margin-top:8px">Search um item para consultar listings de outros jogadores.</div><div class="toolbar"><a class="btnlink" href="https://weav3r.dev/" target="_blank" rel="noopener noreferrer">Open TornW3B ↗</a></div></div>
+  <div class="card wide"><h2>Item Market — listings por item</h2><div class="row"><input id="marketItemId" inputmode="numeric" placeholder="Item ID (ex.: 206)"><button onclick="loadItemMarket()">Pesquisar</button></div><div id="itemmarket" class="empty" style="margin-top:8px">Consulta separada ao Item Market oficial.</div></div>
   <div class="card wide"><h2>Market Watchlist</h2><div class="row"><input id="watchItem" placeholder="Name ou ID do item"><button onclick="addWatch()">＋</button></div><div id="watchlist" class="list" style="margin-top:8px"></div></div>
  </div>
  <div class="notice" style="margin-top:12px">Os preços do TornW3B são agregados e podem ter alguns minutos de atraso. Usa-os como referência; confirma sempre o anúncio no Torn antes de comprar ou alterar preços.</div>
  <div class="toolbar"><a class="btnlink" href="https://www.torn.com/imarket.php" target="_blank" rel="noopener noreferrer">Open Item Market ↗</a></div>
 </section>
 <section id="stocks" class="section">
- <div class="topline"><div><h1>Stocks</h1><div class="muted">Torn City Stock Market · live prices</div></div><button class="primary" onclick="loadStocks()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Stocks</h1><div class="muted">Torn City Stock Market · live prices</div></div><button class="primary" onclick="loadStocks()">↻ Atualizar</button></div>
  <div class="grid">
   <div class="card"><div class="klabel">Current Portfolio Value</div><div class="kpi" id="stocksPortfolioValue" style="font-size:clamp(16px,4.2vw,21px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums">—</div><div class="tiny" id="stocksPortfolioMeta">Loading holdings…</div></div>
   <div class="card"><div class="klabel">Shares Owned</div><div class="kpi" id="stocksOwnedCount">—</div><div class="tiny">Companies Held</div></div>
@@ -151,7 +151,7 @@ nav button .ico{flex:0 0 22px}
 </section>
 <section id="inventory" class="section">
  <div class="topline"><div><h1>Inventory</h1><div class="muted">Stock total: inventário + Bazaar</div></div><button class="primary" onclick="loadInventory()">↻</button></div>
- <div class="card"><div class="inventory-controls"><select id="invCategory" onchange="renderInventory()" aria-label="Tipo de item"><option value="">All Types</option><option value="Drugs">💊 Drogas</option><option value="Boosters">🥤 Cans (Boosters)</option><option value="Alcohol">🍾 Bottles (Álcool)</option><option value="Candy">🍬 Doces</option><option value="Medical">🩹 Medical</option><option value="Primary">🔫 Primary</option><option value="Secondary">🔫 Secondary</option><option value="Melee">⚔️ Melee</option><option value="Defensive">🛡️ Defensive</option><option value="Temporary">🧨 Temporary</option><option value="Other">📦 Outros</option></select><input id="invFilter" placeholder="⌕  Searchr itens..." oninput="renderInventory()"></div><div id="inventoryData"><div class="empty">Carrega a lista completa de itens.</div></div></div>
+ <div class="card"><div class="inventory-controls"><select id="invCategory" onchange="renderInventory()" aria-label="Tipo de item"><option value="">All Types</option><option value="Drugs">💊 Drogas</option><option value="Boosters">🥤 Cans (Boosters)</option><option value="Alcohol">🍾 Bottles (Álcool)</option><option value="Candy">🍬 Doces</option><option value="Medical">🩹 Medical</option><option value="Primary">🔫 Primary</option><option value="Secondary">🔫 Secondary</option><option value="Melee">⚔️ Melee</option><option value="Defensive">🛡️ Defensive</option><option value="Temporary">🧨 Temporary</option><option value="Other">📦 Outros</option></select><input id="invFilter" placeholder="⌕  Pesquisar itens..." oninput="renderInventory()"></div><div id="inventoryData"><div class="empty">Carrega a lista completa de itens.</div></div></div>
 </section>
 <section id="chain" class="section">
  <div class="topline"><div><h1>Chains & Faction</h1><div class="muted">Chain Watcher e atividade da Subversive Alliance</div></div></div>
@@ -159,17 +159,17 @@ nav button .ico{flex:0 0 22px}
  <div id="chainAttackAlarm" class="chain-attack-alarm" role="alert" aria-live="assertive" hidden>
   <div class="chain-attack-title">⚠ CHAIN EXPIRING — ATTACK NOW!</div>
   <div id="chainAttackAlarmText" class="tiny">The chain is about to expire.</div>
-  <button type="button" class="chain-attack-ack" onclick="acknowledgeChainAttackAlarm()">Heard / Read</button>
+  <button type="button" class="chain-attack-ack" onclick="acknowledgeChainAttackAlarm()">Li / Percebi</button>
  </div>
  <div class="chain-watch-controls">
-  <button type="button" id="chainWatchMaster" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatch()">Chain Watch: OFF</button>
+  <button type="button" id="chainWatchMaster" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatch()">Monitorização da chain: OFF</button>
   <div class="chain-watch-options">
-   <button type="button" id="chainWatch30" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatchInterval(30)">30 seconds: OFF</button>
-   <button type="button" id="chainWatch60" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatchInterval(60)">60 seconds: OFF</button>
-   <button type="button" id="chainWatch120" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatchInterval(120)">120 seconds: OFF</button>
+   <button type="button" id="chainWatch30" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatchInterval(30)">30 segundos: OFF</button>
+   <button type="button" id="chainWatch60" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatchInterval(60)">60 segundos: OFF</button>
+   <button type="button" id="chainWatch120" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatchInterval(120)">120 segundos: OFF</button>
   </div>
  </div>
- <div class="tiny" id="chainWatchStatus" style="margin-top:9px">Enable Chain Watch and choose the alert times.</div>
+ <div class="tiny" id="chainWatchStatus" style="margin-top:9px">Ativa a monitorização da chain e escolhe os avisos.</div>
  <div id="chainUpdated" class="tiny">Waiting for update.</div></div><div class="card wide faction-overview"><div id="factionData" class="empty">Loading faction…</div></div><div class="card wide"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h2 style="margin:0">⚔️ Ranked Wars</h2><span id="factionWarsUpdated" class="tiny">Waiting for update.</span></div><div id="factionWars" class="empty">Loading wars…</div></div></div>
  <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Attack Logs</h2><button class="primary" onclick="loadFactionAttacks()">↻ Carregar</button></div>
  <div class="grid" style="margin-top:8px"><div><label>Period</label><select id="attackPeriod" onchange="loadFactionAttacks()"><option value="1">24 hours</option><option value="3">3 days</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></div><div><label>Result</label><select id="attackResultFilter" onchange="renderFactionAttacks()"><option value="">All</option><option value="attacked">Attacked</option><option value="mugged">Mugged</option><option value="hospitalized">Hospitalized</option><option value="lost">Lost</option><option value="assist">Assist</option></select></div></div>
@@ -179,11 +179,11 @@ nav button .ico{flex:0 0 22px}
  <div class="notice" style="margin-top:12px">A chain atual e o histórico de chains usam acesso público. Attack Logs exigem uma API Key Limited (ou Full/Custom) com permissões de faction.</div>
 </section>
 <section id="travel" class="section">
- <div class="topline"><div><h1>Travel</h1><div class="muted">Status da viagem, planeamento e rentabilidade</div></div><button class="primary" onclick="loadTravel()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Travel</h1><div class="muted">Status da viagem, planeamento e rentabilidade</div></div><button class="primary" onclick="loadTravel()">↻ Atualizar</button></div>
  <div class="grid">
   <div class="card wide"><h2>Status de viagem</h2><div id="travelData" class="empty">Sem dados.</div></div>
   <div class="card wide">
-   <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin-bottom:3px">🌍 Stocks no estrangeiro</h2><div class="muted">Stock observado nas lojas de cada destino</div></div><button class="primary" onclick="loadTravelStocks()">↻ Refresh stocks</button></div>
+   <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin-bottom:3px">🌍 Stocks no estrangeiro</h2><div class="muted">Stock observado nas lojas de cada destino</div></div><button class="primary" onclick="loadTravelStocks()">↻ Atualizar stocks</button></div>
    <div class="form-grid" style="margin-top:10px">
     <label>Destination<select id="travelStockCountry" onchange="renderTravelStocks()"><option value="all">All os destinos</option><option value="mex">Mexico</option><option value="cay">Cayman Islands</option><option value="can">Canada</option><option value="haw">Hawaii</option><option value="uni">United Kingdom</option><option value="arg">Argentina</option><option value="swi">Switzerland</option><option value="jap">Japan</option><option value="chi">China</option><option value="uae">United Arab Emirates</option><option value="sou">South Africa</option></select></label>
     <label>Search item<input id="travelStockSearch" placeholder="Name ou Item ID" oninput="renderTravelStocks()"></label>
@@ -231,16 +231,16 @@ nav button .ico{flex:0 0 22px}
 </section>
 <section id="players" class="section">
  <div class="topline"><div><h1>Players & Mug Watch</h1><div class="muted">Lista pessoal de jogadores a acompanhar</div></div></div>
- <div class="card"><div class="row"><input id="playerId" placeholder="Player ID"><button class="primary" onclick="addPlayer()">Follow</button></div><div id="playersList" class="list" style="margin-top:10px"></div></div>
+ <div class="card"><div class="row"><input id="playerId" placeholder="Player ID"><button class="primary" onclick="addPlayer()">Seguir</button></div><div id="playersList" class="list" style="margin-top:10px"></div></div>
  <div class="notice" style="margin-top:12px">A watchlist guarda IDs e notas neste dispositivo. Só serão mostrados sinais públicos disponibilizados pela API. O dinheiro que um jogador transporta não é informação pública garantida e não será inventado.</div>
 </section>
 
 <section id="targets" class="section">
- <div class="topline"><div><h1>Target Intelligence</h1><div class="muted">Prioridades Mug e War + estado público atualizado</div></div><div class="toolbar"><button onclick="renderTargets()">↻</button><button class="primary" onclick="refreshAllTargetIntel()">Refresh estados</button></div></div>
+ <div class="topline"><div><h1>Target Intelligence</h1><div class="muted">Prioridades Mug e War + estado público atualizado</div></div><div class="toolbar"><button onclick="renderTargets()">↻</button><button class="primary" onclick="refreshAllTargetIntel()">Atualizar estados</button></div></div>
  <div class="notice">As prioridades são classificações de triagem, não probabilidades de sucesso. Não inferimos dinheiro transportado. Stats só contam como spy/estimativa quando a fonte e a data forem registadas.</div>
- <div class="card" style="margin-top:12px"><h2>Searchr jogadores</h2><div class="row"><input id="targetSearchName" placeholder="Name do jogador no Torn"><button class="primary" onclick="searchTargets()">Searchr</button></div><div class="tiny" style="margin-top:7px">Search pública oficial do Torn (até 25 resultados). Adiciona o jogador à ficha para o classificares separadamente em Mug e War.</div><div id="targetSearchResults" class="list" style="margin-top:8px"></div></div>
+ <div class="card" style="margin-top:12px"><h2>Pesquisar jogadores</h2><div class="row"><input id="targetSearchName" placeholder="Name do jogador no Torn"><button class="primary" onclick="searchTargets()">Pesquisar</button></div><div class="tiny" style="margin-top:7px">Search pública oficial do Torn (até 25 resultados). Adiciona o jogador à ficha para o classificares separadamente em Mug e War.</div><div id="targetSearchResults" class="list" style="margin-top:8px"></div></div>
  <div class="card" style="margin-top:12px">
-  <h2>Add Player</h2>
+  <h2>Adicionar jogador</h2>
   <div class="grid">
    <div><label>Player ID</label><input id="targetId" inputmode="numeric" placeholder="Ex.: 123456"></div>
    <div><label>Name (opcional)</label><input id="targetName" placeholder="Name no Torn"></div>
@@ -250,7 +250,7 @@ nav button .ico{flex:0 0 22px}
    <div><label>Stats Source / Date</label><input id="targetSource" placeholder="Ex.: TornStats · 16/12/2026"></div>
    <div class="wide" style="grid-column:1/-1"><label>Notes</label><input id="targetNotes" placeholder="Context, observations, history..."></div>
   </div>
-  <div class="toolbar"><button class="primary" onclick="addTarget()">＋ Save Target</button><button onclick="clearTargetForm()">Clear</button></div>
+  <div class="toolbar"><button class="primary" onclick="addTarget()">＋ Guardar alvo</button><button onclick="clearTargetForm()">Limpar</button></div>
  </div>
  <div class="grid" style="margin-top:12px">
   <div class="card wide"><h2>🎭 Mug Targets</h2><div class="tiny">Ordenados pela prioridade Mug. Não representa dinheiro disponível nem garante oportunidade.</div><div id="mugTargets" class="list" style="margin-top:8px"></div></div>
@@ -258,13 +258,13 @@ nav button .ico{flex:0 0 22px}
  </div>
 </section>
 <section id="loot" class="section">
- <div class="topline"><div><h1>NPCs & Loot Rangers</h1><div class="muted">Loot levels, upcoming attacks & coordination</div></div><button class="primary" onclick="loadLoot()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>NPCs & Loot Rangers</h1><div class="muted">Loot levels, upcoming attacks & coordination</div></div><button class="primary" onclick="loadLoot()">↻ Atualizar</button></div>
  <div class="card"><h2>🛡 Loot Rangers</h2><p class="muted">Acompanhar o estado dos NPCs e preparar os ataques coordenados. Os horários planeados e a ordem de ataque são publicados pela comunidade Loot Rangers.</p><div class="toolbar"><a class="btnlink primary" href="https://discord.gg/lootrangers" target="_blank" rel="noopener noreferrer">Loot Rangers Discord ↗</a><a class="btnlink" href="https://www.torn.com/forums.php#/p=threads&f=61&t=16270372&b=0&a=0" target="_blank" rel="noopener noreferrer">NPC Guide ↗</a><a class="btnlink" href="https://torn.report/loot/timer" target="_blank" rel="noopener noreferrer">Torn.Report ↗</a><a class="btnlink" href="https://tornstats.com/loot" target="_blank" rel="noopener noreferrer">TornStats Loot ↗</a></div></div>
  <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h2>⏱ NPC Loot Tracker</h2><span id="lootUpdated" class="tiny">Ainda sem atualização</span></div><div class="tiny" style="margin:8px 0">Loot alert preferences are managed in Notifications.</div><div id="lootData" class="list"><div class="empty">Configura uma TornStats API Key em APIs para carregar os timers aqui, ou abre um dos timers públicos.</div></div><div class="tiny" style="margin-top:8px">Mostra os tempos previstos para cada loot level. Os timers são estimativas e podem mudar após ataques.</div></div>
  <div class="notice" style="margin-top:12px">A integração usa o endpoint de loot documentado pelo TornStats. A agenda de ataques planeados do Loot Rangers não é a mesma coisa que os loot timers; não vou apresentar horários planeados sem uma fonte de dados confirmada.</div>
 </section>
 <section id="racing" class="section">
-<div class="topline"><div><h1>🏁 Racing</h1><div class="muted">Career · races · garage · tracks · records</div></div><button class="primary" onclick="loadRacing(true)">↻ Refresh</button></div>
+<div class="topline"><div><h1>🏁 Racing</h1><div class="muted">Career · races · garage · tracks · records</div></div><button class="primary" onclick="loadRacing(true)">↻ Atualizar</button></div>
 <div class="toolbar" style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="setRacingView('overview')">Overview</button><button onclick="setRacingView('races')">Race Browser</button><button onclick="setRacingView('my')">My Races</button><button onclick="setRacingView('cars')">My Garage</button><button onclick="setRacingView('tracks')">Tracks & Records</button></div>
 <div id="racingStatus" class="tiny" style="margin:8px 0">Loading Racing data…</div>
 <div id="racingOverview" class="racing-view"><div class="grid">
@@ -277,12 +277,12 @@ nav button .ico{flex:0 0 22px}
 <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>🏁 Race Finish Alerts</h2><span id="racingAlertPermission" class="pill">Checking…</span></div><p class="muted">Get notified when one of your races changes to Finished. The TCC checks while open and uses background checks where supported.</p><div class="toolbar"><button onclick="showTab('notifications')">Open notification centre</button></div><div id="racingAlertStatus" class="tiny">Uses the Race finished preference in Notifications.</div></div>
 <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center"><h2>Recent Races</h2><button onclick="setRacingView('my')">Full history ↗</button></div><div id="racingRecent" class="list"><div class="empty">Loading…</div></div></div><div class="card" style="margin-top:10px"><h2>Garage Snapshot</h2><div id="racingGarageSummary" class="list"><div class="empty">Loading…</div></div></div></div>
 <div id="racingRaces" class="racing-view" style="display:none"><div class="card"><div class="row" style="flex-wrap:wrap;align-items:end"><label style="flex:1">Race category<select id="racingCategory" onchange="loadRacingRaces()"><option value="available">Available to Join</option><option value="official">Official</option><option value="custom">Custom</option></select></label><label style="flex:1">Limit<select id="racingLimit" onchange="loadRacingRaces()"><option>20</option><option>50</option><option>100</option></select></label><button class="primary" onclick="loadRacingRaces()">Refresh races</button></div><div id="racingRacesList" class="list"></div></div></div>
-<div id="racingMy" class="racing-view" style="display:none"><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>Personal Race History</h2><button onclick="loadRacingPersonal()">↻ Refresh</button></div><div id="racingMySummary" class="tiny"></div><div id="racingMyList" class="list"></div></div><div class="card" style="margin-top:10px"><h2>My Track Records</h2><div id="racingMyRecords" class="list"></div></div></div>
-<div id="racingCars" class="racing-view" style="display:none"><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>My Garage</h2><button onclick="loadRacingCars()">↻ Refresh</button></div><div id="racingCarsSummary" class="tiny"></div><div id="racingCarsList" class="list"></div></div><div class="card" style="margin-top:10px"><h2>Car Upgrade Catalogue</h2><div id="racingUpgradesList" class="list"></div></div></div>
+<div id="racingMy" class="racing-view" style="display:none"><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>Personal Race History</h2><button onclick="loadRacingPersonal()">↻ Atualizar</button></div><div id="racingMySummary" class="tiny"></div><div id="racingMyList" class="list"></div></div><div class="card" style="margin-top:10px"><h2>My Track Records</h2><div id="racingMyRecords" class="list"></div></div></div>
+<div id="racingCars" class="racing-view" style="display:none"><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>My Garage</h2><button onclick="loadRacingCars()">↻ Atualizar</button></div><div id="racingCarsSummary" class="tiny"></div><div id="racingCarsList" class="list"></div></div><div class="card" style="margin-top:10px"><h2>Car Upgrade Catalogue</h2><div id="racingUpgradesList" class="list"></div></div></div>
 <div id="racingTracks" class="racing-view" style="display:none"><div class="card"><h2>Race Tracks</h2><div id="racingTracksList" class="list"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><label style="flex:1">Track<select id="racingTrackSelect" onchange="loadRacingRecords()"></select></label><label style="flex:1">Car class<select id="racingRecordClass" onchange="loadRacingRecords()"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select></label></div><div id="racingRecordsList" class="list"></div></div></div>
 <div class="notice" style="margin-top:10px">Race registration and car upgrades cannot be performed through the read-only Torn API. Open Torn to join a race or manage cars.</div></section>
 <section id="calendar" class="section">
- <div class="topline"><div><h1>Events Torn</h1><div class="muted">Upcoming Events, em lista simples</div></div><button class="primary" onclick="loadTornEvents(true)">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Events Torn</h1><div class="muted">Upcoming Events, em lista simples</div></div><button class="primary" onclick="loadTornEvents(true)">↻ Atualizar</button></div>
  <div class="card">
   <div class="row" style="gap:10px;flex-wrap:wrap">
    <div style="flex:1;min-width:130px"><label for="eventsFrom">De</label><input id="eventsFrom" type="date" onchange="renderTornEvents()"></div>
@@ -307,7 +307,7 @@ nav button .ico{flex:0 0 22px}
   <h2>FFScouter — Battle Stats Estimator</h2>
   <p class="muted">Estimativa pública das Battle Stats totais. Requer uma Torn API Key registada em FFScouter. Usa uma chave separada da chave principal do Command Center; fica guardada apenas neste dispositivo.</p>
   <label for="ffKey">Torn API Key registada no FFScouter</label><input id="ffKey" type="password" autocomplete="off" placeholder="Cola aqui a key registada no FFScouter">
-  <div class="toolbar"><button class="primary" onclick="saveExternalApis()">Save Settings</button><a class="btnlink" href="https://ffscouter.com/" target="_blank" rel="noopener noreferrer">Registar / gerir key ↗</a><a class="btnlink" href="https://ffscouter.com/about" target="_blank" rel="noopener noreferrer">Como funciona ↗</a></div>
+  <div class="toolbar"><button class="primary" onclick="saveExternalApis()">Guardar definições</button><a class="btnlink" href="https://ffscouter.com/" target="_blank" rel="noopener noreferrer">Registar / gerir key ↗</a><a class="btnlink" href="https://ffscouter.com/about" target="_blank" rel="noopener noreferrer">Como funciona ↗</a></div>
   <div id="ffStatus" class="tiny">A key FFScouter não é enviada até pedires uma estimativa num jogador.</div>
  </div>
  <div class="card" style="margin-top:12px">
@@ -346,10 +346,10 @@ nav button .ico{flex:0 0 22px}
   <div class="card" style="margin-top:12px;background:var(--panel2)">
    <h3 style="margin:0 0 8px">⚔️ Faction War Clock</h3>
    <p class="tiny">TCC automatically checks your faction’s ranked war and schedules alerts at 48h, 6h, 1h and at the start using the official start time. No dates need to be entered.</p>
-   <div class="toolbar"><button class="primary" onclick="refreshFactionWarSchedule(true)">↻ Sync with Faction</button></div>
+   <div class="toolbar"><button class="primary" onclick="refreshFactionWarSchedule(true)">↻ Sincronizar com a faction</button></div>
    <div id="warScheduleStatus" class="tiny">Checking faction clock…</div>
   </div>
-  <div class="toolbar"><button class="primary" onclick="requestNotificationPermission()">Allow Android Notifications</button><button onclick="testNotification()">Test Notification</button><button onclick="enableBackgroundMonitoring()">Enable Background Monitoring</button></div>
+  <div class="toolbar"><button class="primary" onclick="requestNotificationPermission()">Permitir notificações Android</button><button onclick="testNotification()">Testar notificação</button><button onclick="enableBackgroundMonitoring()">Ativar monitorização em segundo plano</button></div>
   <div id="notificationPermissionStatus" class="tiny">Browser notification status has not been checked.</div>
   <div id="backgroundSyncStatus" class="notice" style="margin-top:10px">Background monitoring is not configured yet.</div>
   <div class="tiny">Chrome may run checks even when the app is closed, but it decides when they run. The requested interval is a minimum, not a guarantee. Requires the PWA to be installed, permissions granted and an Internet connection to query Torn.</div>
@@ -366,7 +366,7 @@ nav button .ico{flex:0 0 22px}
   <div class="card" style="margin-top:12px;background:var(--panel2)">
    <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">🧾 Diagnostic Logs</h3><span id="tccLogCount" class="pill">0 entries</span></div>
    <p class="tiny">Local logs for foreground and background monitoring. The API key is not included. Keeps the latest 150 events.</p>
-   <div class="toolbar"><button onclick="refreshTccLogs()">↻ Refresh logs</button><button onclick="exportTccLogs()">Export</button><button onclick="clearTccLogs()">Clear</button></div>
+   <div class="toolbar"><button onclick="refreshTccLogs()">↻ Atualizar logs</button><button onclick="exportTccLogs()">Export</button><button onclick="clearTccLogs()">Limpar</button></div>
    <div id="tccLogStatus" class="tiny">A carregar entries…</div>
    <div id="tccLogs" style="margin-top:8px;max-height:360px;overflow:auto"><div class="empty">Ainda sem entries.</div></div>
   </div>
@@ -778,7 +778,7 @@ function renderOwnBazaar(data){
  rows.forEach(x=>{const id=itemId(x);if(!id)return;const qty=itemQty(x),price=itemPrice(x);if(!byItem[id])byItem[id]={id,name:itemName(x,id),qty:0,prices:[],value:0};byItem[id].qty+=qty;if(price!==null){byItem[id].prices.push(price);byItem[id].value+=price*qty;listingValue+=price*qty;hasValue=true}units+=qty});
  const items=Object.values(byItem).sort((a,b)=>a.name.localeCompare(b.name));
  if(!items.length){return '<div class="empty">Não foram encontrados listings teus na resposta da API. Confirma se tens listings ativos no Bazaar. '+esc(data?._fallbackError||data?._error||'A resposta não contém linhas com ID, quantidade e preço reconhecíveis.')+'</div><details class="data-debug"><summary>Resposta da API (diagnóstico)</summary><pre>'+esc(JSON.stringify(data,null,2))+'</pre></details>'}
- const html=items.map(x=>`<div class="inv-row"><div class="inv-main"><div class="inv-name">${esc(x.name)}</div><div class="inv-id">Item ID ${x.id}</div></div><div class="inv-counts"><div class="inv-count"><strong>${x.qty.toLocaleString('pt-PT')}</strong><span class="inv-count-label">À venda</span></div><div class="inv-count"><strong>${x.prices.length?money(Math.min(...x.prices)):'—'}</strong><span class="inv-count-label">Your Price</span></div><button onclick="compareOwnItem(${x.id})">Compare</button></div></div>`).join('');
+ const html=items.map(x=>`<div class="inv-row"><div class="inv-main"><div class="inv-name">${esc(x.name)}</div><div class="inv-id">Item ID ${x.id}</div></div><div class="inv-counts"><div class="inv-count"><strong>${x.qty.toLocaleString('pt-PT')}</strong><span class="inv-count-label">À venda</span></div><div class="inv-count"><strong>${x.prices.length?money(Math.min(...x.prices)):'—'}</strong><span class="inv-count-label">Your Price</span></div><button onclick="compareOwnItem(${x.id})">Comparar</button></div></div>`).join('');
  return `<div class="tiny">Source: ${esc(data?._source||'Torn API v2')} · listings próprios</div><div class="data-panel"><div class="data-tile"><div class="data-label">Tipos de item</div><div class="data-value">${items.length}</div></div><div class="data-tile"><div class="data-label">Unidades à venda</div><div class="data-value">${units.toLocaleString('pt-PT')}</div></div><div class="data-tile"><div class="data-label">Valor anunciado</div><div class="data-value">${hasValue?money(listingValue):'—'}</div><div class="data-hint">Sum of price × quantity when available</div></div></div><div class="inv-list">${html}</div><details class="data-debug"><summary>Diagnóstico da resposta da API</summary><pre>${esc(JSON.stringify(data,null,2))}</pre></details>`;
 }
 async function fetchWeav3rMarket(id){
