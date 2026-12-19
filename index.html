@@ -54,6 +54,11 @@ nav .ico{display:block;width:22px;height:22px;margin:0 auto 3px}
 .chain-toggle{min-width:0;padding:12px 8px;text-align:center;font-size:12px;line-height:1.25;white-space:normal}
 .chain-toggle.on{background:rgba(79,209,154,.16);border-color:var(--green);color:var(--green)}
 #chainWatchMaster{width:100%;font-size:14px}
+.chain-attack-alarm{margin:12px 0;padding:14px;border:2px solid var(--red);border-radius:13px;background:rgba(255,80,80,.13);text-align:center}
+.chain-attack-alarm[hidden]{display:none}
+.chain-attack-title{font-size:17px;font-weight:900;color:#ff8585;letter-spacing:.3px}
+#chainAttackAlarmText{margin:5px 0 12px;color:var(--text)}
+.chain-attack-ack{width:100%;background:var(--red);border-color:var(--red);color:#190909;font-size:14px;padding:13px}
 @media(max-width:360px){.chain-watch-options{grid-template-columns:1fr}.chain-toggle{padding:11px}}
 .pill{display:inline-block;padding:3px 8px;border-radius:99px;background:#243348;color:var(--blue);font-size:11px;font-weight:700}
 .ok{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--accent)}
@@ -151,6 +156,11 @@ nav button .ico{flex:0 0 22px}
 <section id="chain" class="section">
  <div class="topline"><div><h1>Chains & Faction</h1><div class="muted">Chain Watcher e atividade da Subversive Alliance</div></div></div>
  <div class="grid"><div class="card wide"><h2>⛓ Chain Watch</h2><div id="chainData" class="empty">A consultar estado da chain…</div>
+ <div id="chainAttackAlarm" class="chain-attack-alarm" role="alert" aria-live="assertive" hidden>
+  <div class="chain-attack-title">⚠ CHAIN EXPIRING — ATTACK NOW!</div>
+  <div id="chainAttackAlarmText" class="tiny">The chain is about to expire.</div>
+  <button type="button" class="chain-attack-ack" onclick="acknowledgeChainAttackAlarm()">Heard / Read</button>
+ </div>
  <div class="chain-watch-controls">
   <button type="button" id="chainWatchMaster" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatch()">Chain Watch: OFF</button>
   <div class="chain-watch-options">
@@ -885,9 +895,23 @@ function renderChainWatchControls(){
  [30,60,120].forEach(v=>{const b=$('chainWatch'+v);if(!b)return;const on=!!chainWatchIntervals[String(v)];b.textContent=v+' seconds: '+(on?'ON':'OFF');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
  const status=$('chainWatchStatus');if(status){const active=[30,60,120].filter(v=>chainWatchIntervals[String(v)]).map(v=>v+'s');status.textContent=!chainWatchEnabled?'Chain Watch is OFF.':active.length?'API check and alert at '+active.join(', ')+' before the chain expires.':'Chain Watch is ON, but no alert times are enabled.'}
 }
-function toggleChainWatch(){chainWatchEnabled=!chainWatchEnabled;localStorage.setItem('tcc_chain_watch_enabled',chainWatchEnabled?'1':'0');renderChainWatchControls();if(chainWatchEnabled&&$('chain')?.classList.contains('active'))loadFaction()}
+function toggleChainWatch(){chainWatchEnabled=!chainWatchEnabled;localStorage.setItem('tcc_chain_watch_enabled',chainWatchEnabled?'1':'0');if(chainWatchEnabled)unlockChainAttackAlarmAudio();else acknowledgeChainAttackAlarm();renderChainWatchControls();if(chainWatchEnabled&&$('chain')?.classList.contains('active'))loadFaction()}
 function toggleChainWatchInterval(seconds){const k=String(seconds);chainWatchIntervals[k]=!chainWatchIntervals[k];localStorage.setItem('tcc_chain_watch_intervals',JSON.stringify(chainWatchIntervals));renderChainWatchControls();if(chainWatchEnabled&&$('chain')?.classList.contains('active'))checkChainWatchThresholds()}
 renderChainWatchControls();
+let chainAttackAlarmAudio=null,chainAttackAlarmTimer=null,chainAttackAlarmActive=false;
+function unlockChainAttackAlarmAudio(){
+ try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return; if(!chainAttackAlarmAudio)chainAttackAlarmAudio=new AudioCtx();if(chainAttackAlarmAudio.state==='suspended')chainAttackAlarmAudio.resume()}catch(e){console.warn('Chain alarm audio unavailable',e)}
+}
+function playChainAttackBeep(){
+ try{if(!chainAttackAlarmAudio||chainAttackAlarmAudio.state!=='running')return;const ctx=chainAttackAlarmAudio,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.18,ctx.currentTime+.03);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.38);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.4)}catch(e){console.warn('Chain alarm beep failed',e)}
+}
+function startChainAttackAlarm(seconds){
+ chainAttackAlarmActive=true;const box=$('chainAttackAlarm'),label=$('chainAttackAlarmText');if(box)box.hidden=false;if(label)label.textContent='Chain expires in '+seconds+' seconds. Attack now to keep it alive!';
+ playChainAttackBeep();if(chainAttackAlarmTimer)clearInterval(chainAttackAlarmTimer);chainAttackAlarmTimer=setInterval(()=>{if(chainAttackAlarmActive)playChainAttackBeep()},1100);
+}
+function acknowledgeChainAttackAlarm(){
+ chainAttackAlarmActive=false;if(chainAttackAlarmTimer){clearInterval(chainAttackAlarmTimer);chainAttackAlarmTimer=null}const box=$('chainAttackAlarm');if(box)box.hidden=true;
+}
 function checkChainWatchThresholds(){
  if(!chainWatchEnabled||!window.tccChainDeadline||chainWatchBusy)return;
  const remaining=Math.ceil((window.tccChainDeadline-Date.now())/1000),chainId=String(window.tccChainId||'unknown');
@@ -896,7 +920,8 @@ function checkChainWatchThresholds(){
   const key='tcc_chain_watch_fired_'+chainId+'_'+seconds;
   if(localStorage.getItem(key)==='1')return;
   localStorage.setItem(key,'1');
-  sendTccNotice('chain_end','Chain Watch: '+seconds+' seconds','The chain has '+seconds+' seconds remaining. Chain data is being refreshed.');
+  startChainAttackAlarm(seconds);
+  sendTccNotice('chain_end','CHAIN EXPIRING — ATTACK NOW!','The chain has '+seconds+' seconds remaining. Attack now!');
   refreshChainFromApi();
  });
 }
