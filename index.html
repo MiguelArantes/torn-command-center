@@ -126,7 +126,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
 <section id="stocks" class="section">
  <div class="topline"><div><h1>Stocks</h1><div class="muted">Mercado de ações de Torn City · preços atuais</div></div><button class="primary" onclick="loadStocks()">↻ Atualizar</button></div>
  <div class="grid">
-  <div class="card"><div class="klabel">Valor atual da carteira</div><div class="kpi" id="stocksPortfolioValue">—</div><div class="tiny" id="stocksPortfolioMeta">A carregar participações…</div></div>
+  <div class="card"><div class="klabel">Valor atual da carteira</div><div class="kpi" id="stocksPortfolioValue" style="font-size:clamp(16px,4.2vw,21px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums">—</div><div class="tiny" id="stocksPortfolioMeta">A carregar participações…</div></div>
   <div class="card"><div class="klabel">Ações detidas</div><div class="kpi" id="stocksOwnedCount">—</div><div class="tiny">Empresas em carteira</div></div>
   <div class="card wide"><div class="stocks-list-header"><div><h2 style="margin:0">📈 Mercado de ações</h2><div class="tiny">Todas as empresas e o preço atual por ação</div></div><input id="stocksFilter" class="stocks-filter" placeholder="Pesquisar empresa ou ticker…" oninput="renderStocks()"></div><div id="stocksUpdated" class="tiny" style="margin:8px 0">Ainda sem atualização.</div><div id="stocksData" class="list"><div class="empty">Carrega em Atualizar para consultar as ações.</div></div></div>
   <div class="card wide"><h2>🔮 Estimativa para os próximos 7 dias</h2><div class="muted tiny">Direção provável calculada com o histórico semanal da API oficial, tendência e volatilidade. Não guarda histórico local nem garante o resultado.</div><div class="tiny" id="stocksForecastStatus" style="margin-top:8px">As estimativas são calculadas ao atualizar o mercado.</div></div>
@@ -637,7 +637,7 @@ function renderStocks(){
  const byId=new Map(owned.map(x=>[String(x.id),x]));
  let portfolio=0,ownedCount=0;
  all.forEach(st=>{const h=byId.get(String(st.id));if(h){const shares=Number(h.shares)||0,price=Number(st.market?.price);if(shares>0){ownedCount++;if(Number.isFinite(price))portfolio+=shares*price;}}});
- $('stocksPortfolioValue').textContent=cache.userStocks===null?'Indisponível':money(portfolio);
+ const portfolioFull=cache.userStocks===null?'Indisponível':money(portfolio);const portfolioCompact=cache.userStocks===null?'Indisponível':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2}).format(portfolio);$('stocksPortfolioValue').textContent=portfolioCompact;$('stocksPortfolioValue').title=portfolioFull;$('stocksPortfolioValue').setAttribute('aria-label','Valor completo da carteira: '+portfolioFull);
  $('stocksOwnedCount').textContent=cache.userStocks===null?'—':String(ownedCount);
  $('stocksPortfolioMeta').textContent=cache.userStocks===null?'A API Key precisa de acesso limitado à seleção user/stocks.':ownedCount+' posições · valorização ao preço atual';
  const q=($('stocksFilter')?.value||'').trim().toLowerCase();
