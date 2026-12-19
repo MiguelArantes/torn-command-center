@@ -898,7 +898,7 @@ function renderChainWatchControls(){
 function toggleChainWatch(){chainWatchEnabled=!chainWatchEnabled;localStorage.setItem('tcc_chain_watch_enabled',chainWatchEnabled?'1':'0');if(chainWatchEnabled)unlockChainAttackAlarmAudio();else acknowledgeChainAttackAlarm();renderChainWatchControls();if(chainWatchEnabled&&$('chain')?.classList.contains('active'))loadFaction()}
 function toggleChainWatchInterval(seconds){const k=String(seconds);chainWatchIntervals[k]=!chainWatchIntervals[k];localStorage.setItem('tcc_chain_watch_intervals',JSON.stringify(chainWatchIntervals));renderChainWatchControls();if(chainWatchEnabled&&$('chain')?.classList.contains('active'))checkChainWatchThresholds()}
 renderChainWatchControls();
-let chainAttackAlarmAudio=null,chainAttackAlarmTimer=null,chainAttackAlarmActive=false;
+let chainAttackAlarmAudio=null,chainAttackAlarmTimer=null,chainAttackAlarmRepeatTimer=null,chainAttackAlarmActive=false,chainAttackAlarmSeconds=0;
 function unlockChainAttackAlarmAudio(){
  try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return; if(!chainAttackAlarmAudio)chainAttackAlarmAudio=new AudioCtx();if(chainAttackAlarmAudio.state==='suspended')chainAttackAlarmAudio.resume()}catch(e){console.warn('Chain alarm audio unavailable',e)}
 }
@@ -906,11 +906,14 @@ function playChainAttackBeep(){
  try{if(!chainAttackAlarmAudio||chainAttackAlarmAudio.state!=='running')return;const ctx=chainAttackAlarmAudio,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.18,ctx.currentTime+.03);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.38);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.4)}catch(e){console.warn('Chain alarm beep failed',e)}
 }
 function startChainAttackAlarm(seconds){
- chainAttackAlarmActive=true;const box=$('chainAttackAlarm'),label=$('chainAttackAlarmText');if(box)box.hidden=false;if(label)label.textContent='Chain expires in '+seconds+' seconds. Attack now to keep it alive!';
+ chainAttackAlarmActive=true;chainAttackAlarmSeconds=Math.max(chainAttackAlarmSeconds,seconds);const box=$('chainAttackAlarm'),label=$('chainAttackAlarmText');if(box)box.hidden=false;if(label)label.textContent='Chain expires in '+seconds+' seconds. Attack now to keep it alive!';
+ sendTccNotice('chain_end','CHAIN EXPIRING — ATTACK NOW!','The chain is below your alert threshold. Attack now to keep it alive!');
  playChainAttackBeep();if(chainAttackAlarmTimer)clearInterval(chainAttackAlarmTimer);chainAttackAlarmTimer=setInterval(()=>{if(chainAttackAlarmActive)playChainAttackBeep()},1100);
+ if(chainAttackAlarmRepeatTimer)clearInterval(chainAttackAlarmRepeatTimer);
+ chainAttackAlarmRepeatTimer=setInterval(()=>{if(chainAttackAlarmActive){const remaining=window.tccChainDeadline?Math.max(0,Math.ceil((window.tccChainDeadline-Date.now())/1000)):chainAttackAlarmSeconds;const message='The chain has '+remaining+' seconds remaining. Attack now to keep it alive!';sendTccNotice('chain_end','CHAIN EXPIRING — ATTACK NOW!',message);const label=$('chainAttackAlarmText');if(label)label.textContent=message}},15000);
 }
 function acknowledgeChainAttackAlarm(){
- chainAttackAlarmActive=false;if(chainAttackAlarmTimer){clearInterval(chainAttackAlarmTimer);chainAttackAlarmTimer=null}const box=$('chainAttackAlarm');if(box)box.hidden=true;
+ chainAttackAlarmActive=false;chainAttackAlarmSeconds=0;if(chainAttackAlarmTimer){clearInterval(chainAttackAlarmTimer);chainAttackAlarmTimer=null}if(chainAttackAlarmRepeatTimer){clearInterval(chainAttackAlarmRepeatTimer);chainAttackAlarmRepeatTimer=null}const box=$('chainAttackAlarm');if(box)box.hidden=true;
 }
 function checkChainWatchThresholds(){
  if(!chainWatchEnabled||!window.tccChainDeadline||chainWatchBusy)return;
@@ -921,7 +924,6 @@ function checkChainWatchThresholds(){
   if(localStorage.getItem(key)==='1')return;
   localStorage.setItem(key,'1');
   startChainAttackAlarm(seconds);
-  sendTccNotice('chain_end','CHAIN EXPIRING — ATTACK NOW!','The chain has '+seconds+' seconds remaining. Attack now!');
   refreshChainFromApi();
  });
 }
