@@ -127,6 +127,29 @@ async function backgroundCheck() {
       await bgSet("war-fired",fired);
     }
   }
+  if(cfg.tsKey) {
+    try {
+      const response=await fetch("https://www.tornstats.com/api/v2/"+encodeURIComponent(cfg.tsKey)+"/loot",{headers:{Accept:"application/json"},cache:"no-store"});
+      const loot=await response.json();
+      if(response.ok&&loot.status!==false&&!loot.error) {
+        const lp=cfg.lootPrefs||{},levels=lp.levels||{},npcs=lp.npcs||{},leads=lp.leadMinutes||{},fired=(await bgGet("loot-fired"))||{},now=Math.floor(Date.now()/1000);
+        for(const [npcId,npc] of Object.entries(loot)) {
+          if(!/^\\d+$/.test(npcId)||!npc||typeof npc!=="object"||npcs[npcId]===false) continue;
+          for(const level of [2,3,4,5]) {
+            if(!levels[level]) continue;
+            const ts=Number(npc["loot_"+level]),lead=Math.max(1,Number(leads[level])||5)*60,alarmKey=npcId+"_"+level+"_"+ts;
+            if(Number.isFinite(ts)&&ts>0&&now>=ts-lead&&now<ts&&!fired[alarmKey]) {
+              await notify("loot_level",(npc.name||("NPC "+npcId))+" — Loot level "+level,"Spawn previsto dentro de "+(leads[level]||5)+" minutos.",prefs);
+              fired[alarmKey]=Date.now();
+            }
+          }
+        }
+        await bgSet("loot-fired",fired);
+      }
+    } catch(error) {
+      // TornStats is optional; Torn monitoring continues even if this source is unavailable.
+    }
+  }
   await bgSet("alarm-states",states);
   await bgSet("background-last-run",{at:Date.now(),errors:jobs.filter(x=>x.status==="rejected").map(x=>x.reason?.message||"Erro API")});
 }
