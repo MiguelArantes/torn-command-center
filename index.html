@@ -105,13 +105,13 @@ nav button{flex:0 0 auto;min-width:68px;max-width:84px;white-space:normal;line-h
 nav button .ico{flex:0 0 22px}
 @media(max-width:380px){nav button{min-width:64px;max-width:76px;padding:8px 4px;font-size:10px}}
 @media(min-width:520px){#bazaar .inv-row{grid-template-columns:minmax(0,1fr) auto;align-items:center}#bazaar .inv-main{grid-column:auto}#bazaar .inv-counts{width:auto;justify-content:flex-end}}
-</style></head>
+.refresh-btn{min-width:112px;white-space:nowrap}</style></head>
 <body>
 <header><div><div class="brand">TORN <span>COMMAND CENTER</span></div><div class="sub">O teu painel pessoal para Torn City</div></div><div class="row"><button id="installAppBtn" type="button" onclick="installApp()" style="display:none;padding:7px 9px;font-size:11px">＋ Instalar</button><span id="connection" class="pill">Desligado</span></div></header>
 <div id="toast"></div>
 <main>
 <section id="home" class="section active">
- <div class="topline"><div><h1>Dashboard</h1><div class="muted" id="welcome">Connect your API key to get started.</div></div><button class="primary" onclick="refreshAll()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Dashboard</h1><div class="muted" id="welcome">Connect your API key to get started.</div></div><button class="primary refresh-btn" onclick="refreshAll()">↻ Refresh</button></div>
  <div class="grid">
   <div class="card"><div class="klabel">Level</div><div class="kpi" id="level">—</div><div class="tiny" id="rank">Perfil</div></div>
   <div class="card"><div class="klabel">Cash</div><div class="kpi" id="money">—</div><div class="tiny">Available Cash</div></div>
@@ -123,12 +123,12 @@ nav button .ico{flex:0 0 22px}
  </div>
 </section>
 <section id="city" class="section">
- <div class="topline"><div><h1>City & Shops</h1><div class="muted">Shop Stock da cidade</div></div><button class="primary" onclick="loadCity()">↻</button></div>
+ <div class="topline"><div><h1>City & Shops</h1><div class="muted">Shop Stock da cidade</div></div><button class="primary refresh-btn" onclick="loadCity()">↻ Refresh</button></div>
  <div class="notice" style="margin-top:10px">City Shops — shop stock (public data from the official API).</div>
  <div class="card" style="margin-top:10px"><div class="city-shop-picker"><div class="city-shop-picker-title">Shops</div><div id="cityShopChecks" class="city-shop-strip"><div class="empty">Load shop stock to choose shops.</div></div></div><div class="row" style="margin-top:12px"><input id="cityFilter" placeholder="Search available products..." oninput="renderCity()"></div><div id="cityData" class="list" style="margin-top:10px"><div class="empty">Choose a shop to view available products.</div></div></div>
 </section>
 <section id="market" class="section">
- <div class="topline"><div><h1>Market & Trading</h1><div class="muted">Prices, bazaar e oportunits</div></div><button class="primary" onclick="loadMarket()">↻</button></div>
+ <div class="topline"><div><h1>Market & Trading</h1><div class="muted">Prices, bazaar e oportunits</div></div><button class="primary refresh-btn" onclick="loadMarket()">↻ Refresh</button></div>
  <div class="grid">
   <div class="card wide"><h2>Your Bazaar</h2><div class="muted tiny">Your listings, quantities and prices. Your total is calculated from inventory + Bazaar, without subtracting items listed for sale.</div><div id="bazaar" class="empty">Load to view your listings.</div></div>
   <div class="card wide"><h2>Bazaar Market — TornW3B</h2><p class="muted tiny">Search prices and quantities aggregated by TornW3B. Your API key is not used or sent to this service.</p><div class="row"><input id="publicBazaarItem" placeholder="Name ou Item ID (ex.: Xanax / 206)"><button class="primary" onclick="loadPublicBazaars()">Compare</button></div><div id="publicBazaars" class="empty" style="margin-top:8px">Search for an item to view other players’ listings.</div><div class="toolbar"><a class="btnlink" href="https://weav3r.dev/" target="_blank" rel="noopener noreferrer">Open TornW3B ↗</a></div></div>
@@ -139,7 +139,7 @@ nav button .ico{flex:0 0 22px}
  <div class="toolbar"><a class="btnlink" href="https://www.torn.com/imarket.php" target="_blank" rel="noopener noreferrer">Open Item Market ↗</a></div>
 </section>
 <section id="stocks" class="section">
- <div class="topline"><div><h1>Stocks</h1><div class="muted">Torn City Stock Market · live prices</div></div><button class="primary" onclick="loadStocks()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Stocks</h1><div class="muted">Torn City Stock Market · live prices</div></div><button class="primary refresh-btn" onclick="loadStocks()">↻ Refresh</button></div>
  <div class="grid">
   <div class="card"><div class="klabel">Current Portfolio Value</div><div class="kpi" id="stocksPortfolioValue" style="font-size:clamp(16px,4.2vw,21px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums">—</div><div class="tiny" id="stocksPortfolioMeta">Loading holdings…</div></div>
   <div class="card"><div class="klabel">Shares Owned</div><div class="kpi" id="stocksOwnedCount">—</div><div class="tiny">Companies Held</div></div>
@@ -149,11 +149,11 @@ nav button .ico{flex:0 0 22px}
  <div class="notice" style="margin-top:12px">Source: official Torn API. Portfolio value is calculated as shares owned × current market price; future dividends and bonus value are not included.</div>
 </section>
 <section id="inventory" class="section">
- <div class="topline"><div><h1>Inventory</h1><div class="muted">Total Stock: Inventory + Bazaar</div></div><button class="primary" onclick="loadInventory()">↻</button></div>
+ <div class="topline"><div><h1>Inventory</h1><div class="muted">Total Stock: Inventory + Bazaar</div></div><button class="primary refresh-btn" onclick="loadInventory()">↻ Refresh</button></div>
  <div class="card"><div class="inventory-controls"><select id="invCategory" onchange="renderInventory()" aria-label="Item Type"><option value="">All Types</option><option value="Drugs">💊 Drugs</option><option value="Boosters">🥤 Cans (Boosters)</option><option value="Alcohol">🍾 Bottles (Alcohol)</option><option value="Candy">🍬 Candy</option><option value="Medical">🩹 Medical</option><option value="Primary">🔫 Primary</option><option value="Secondary">🔫 Secondary</option><option value="Melee">⚔️ Melee</option><option value="Defensive">🛡️ Defensive</option><option value="Temporary">🧨 Temporary</option><option value="Other">📦 Outros</option></select><input id="invFilter" placeholder="⌕  Pesquisar itens..." oninput="renderInventory()"></div><div id="inventoryData"><div class="empty">Carrega a lista completa de itens.</div></div></div>
 </section>
 <section id="chain" class="section">
- <div class="topline"><div><h1>Chains & Faction</h1><div class="muted">Chain Watch and your faction activity</div></div><button class="primary" onclick="refreshChainPage()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Chains & Faction</h1><div class="muted">Chain Watch and your faction activity</div></div><button class="primary refresh-btn" onclick="refreshChainPage()">↻ Refresh</button></div>
  <div class="grid"><div class="card wide"><h2>⛓ Chain Watch</h2><div id="chainData" class="empty">A consultar estado da chain…</div>
  <div id="chainAttackAlarm" class="chain-attack-alarm" role="alert" aria-live="assertive" hidden>
   <div class="chain-attack-title">⚠ CHAIN EXPIRING — ATTACK NOW!</div>
@@ -178,7 +178,7 @@ nav button .ico{flex:0 0 22px}
  <div class="notice" style="margin-top:12px">The current chain and chain history use public access. Attack Logs require a Limited (or Full/Custom) API key with faction permissions.</div>
 </section>
 <section id="travel" class="section">
- <div class="topline"><div><h1>Travel</h1><div class="muted">Status da viagem, planeamento e rentabilidade</div></div><button class="primary" onclick="loadTravel()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Travel</h1><div class="muted">Status da viagem, planeamento e rentabilidade</div></div><button class="primary refresh-btn" onclick="loadTravel()">↻ Refresh</button></div>
  <div class="grid">
   <div class="card wide"><h2>Status de viagem</h2><div id="travelData" class="empty">No data.</div></div>
   <div class="card wide">
@@ -230,7 +230,7 @@ nav button .ico{flex:0 0 22px}
 </section>
 
 <section id="targets" class="section">
- <div class="topline"><div><h1>Target Intelligence</h1><div class="muted">Mug and War priorities + updated public status</div></div><div class="toolbar"><button onclick="renderTargets()">↻</button><button class="primary" onclick="refreshAllTargetIntel()">Refresh Status</button></div></div>
+ <div class="topline"><div><h1>Target Intelligence</h1><div class="muted">Mug and War priorities + updated public status</div></div><button class="primary refresh-btn" onclick="refreshAllTargetIntel()">↻ Refresh</button></div>
  <div class="notice">Priorities are triage classifications, not probabilities of success. We do not infer carried cash. Stats count as spy/estimate data only when the source and date are recorded.</div>
  <div class="card" style="margin-top:12px"><h2>Search Players</h2><div class="row"><input id="targetSearchName" placeholder="Player name in Torn"><button class="primary" onclick="searchTargets()">Pesquisar</button></div><div class="tiny" style="margin-top:7px">Official Torn public search (up to 25 results). Add a player to your roster to classify them separately for Mug and War.</div><div id="targetSearchResults" class="list" style="margin-top:8px"></div></div>
  <div class="card" style="margin-top:12px">
@@ -252,13 +252,13 @@ nav button .ico{flex:0 0 22px}
  </div>
 </section>
 <section id="loot" class="section">
- <div class="topline"><div><h1>NPCs & Loot Rangers</h1><div class="muted">Loot levels, upcoming attacks & coordination</div></div><button class="primary" onclick="loadLoot()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>NPCs & Loot Rangers</h1><div class="muted">Loot levels, upcoming attacks & coordination</div></div><button class="primary refresh-btn" onclick="loadLoot()">↻ Refresh</button></div>
  <div class="card"><h2>🛡 Loot Rangers</h2><p class="muted">Track NPC status and prepare coordinated attacks. Planned timings and attack order are published by the Loot Rangers community.</p><div class="toolbar"><a class="btnlink primary" href="https://discord.gg/lootrangers" target="_blank" rel="noopener noreferrer">Loot Rangers Discord ↗</a><a class="btnlink" href="https://www.torn.com/forums.php#/p=threads&f=61&t=16270372&b=0&a=0" target="_blank" rel="noopener noreferrer">NPC Guide ↗</a><a class="btnlink" href="https://torn.report/loot/timer" target="_blank" rel="noopener noreferrer">Torn.Report ↗</a><a class="btnlink" href="https://tornstats.com/loot" target="_blank" rel="noopener noreferrer">TornStats Loot ↗</a></div></div>
  <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h2>⏱ NPC Loot Tracker</h2><span id="lootUpdated" class="tiny">Not updated yet</span></div><div class="tiny" style="margin:8px 0">Loot alert preferences are managed in Notifications.</div><div id="lootData" class="list"><div class="empty">Add a TornStats API key under APIs to load timers here, or open one of the public timers.</div></div><div class="tiny" style="margin-top:8px">Mostra os tempos previstos para cada loot level. Os timers são estimativas e podem mudar após ataques.</div></div>
  <div class="notice" style="margin-top:12px">This integration uses the loot endpoint documented by TornStats. The Loot Rangers planned attack schedule is separate from loot timers; planned timings will not be shown without a verified data source.</div>
 </section>
 <section id="racing" class="section">
-<div class="topline"><div><h1>🏁 Racing</h1><div class="muted">Career · races · garage · tracks · records</div></div><button class="primary" onclick="loadRacing(true)">↻ Refresh</button></div>
+<div class="topline"><div><h1>🏁 Racing</h1><div class="muted">Career · races · garage · tracks · records</div></div><button class="primary refresh-btn" onclick="loadRacing(true)">↻ Refresh</button></div>
 <div class="toolbar" style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="setRacingView('overview')">Overview</button><button onclick="setRacingView('races')">Race Browser</button><button onclick="setRacingView('my')">My Races</button><button onclick="setRacingView('cars')">My Garage</button><button onclick="setRacingView('tracks')">Tracks & Records</button></div>
 <div id="racingStatus" class="tiny" style="margin:8px 0">Loading Racing data…</div>
 <div id="racingOverview" class="racing-view"><div class="grid">
@@ -276,7 +276,7 @@ nav button .ico{flex:0 0 22px}
 <div id="racingTracks" class="racing-view" style="display:none"><div class="card"><h2>Race Tracks</h2><div id="racingTracksList" class="list"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><label style="flex:1">Track<select id="racingTrackSelect" onchange="loadRacingRecords()"></select></label><label style="flex:1">Car class<select id="racingRecordClass" onchange="loadRacingRecords()"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select></label></div><div id="racingRecordsList" class="list"></div></div></div>
 <div class="notice" style="margin-top:10px">Race registration and car upgrades cannot be performed through the read-only Torn API. Open Torn to join a race or manage cars.</div></section>
 <section id="calendar" class="section">
- <div class="topline"><div><h1>Events Torn</h1><div class="muted">Upcoming Events, em lista simples</div></div><button class="primary" onclick="loadTornEvents(true)">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Events Torn</h1><div class="muted">Upcoming Events, em lista simples</div></div><button class="primary refresh-btn" onclick="loadTornEvents(true)">↻ Refresh</button></div>
  <div class="card">
   <div class="row" style="gap:10px;flex-wrap:wrap">
    <div style="flex:1;min-width:130px"><label for="eventsFrom">De</label><input id="eventsFrom" type="date" onchange="renderTornEvents()"></div>
@@ -289,7 +289,7 @@ nav button .ico{flex:0 0 22px}
  </div>
 </section>
 <section id="connections" class="section">
- <div class="topline"><div><h1>API Connections</h1><div class="muted">External Services & Authentication</div></div><button class="primary" onclick="refreshConnectionsPage()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>API Connections</h1><div class="muted">External Services & Authentication</div></div><button class="primary refresh-btn" onclick="refreshConnectionsPage()">↻ Refresh</button></div>
  <div class="notice">Your main Torn API key is configured under Technical → API Key. YATA and TornW3B use a Torn API key for authentication on their websites; you do not need to store a second key here. For security, this app does not automatically send your key to external services: open the service and sign in there with the same key.</div>
  <div class="card" style="margin-top:12px">
   <h2>Torn API</h2><span class="pill ok">Connection Implemented</span><p class="tiny">The main key is configured under Technical → API Key. It is stored locally and sent directly to api.torn.com.</p>
@@ -319,7 +319,7 @@ nav button .ico{flex:0 0 22px}
  <div class="card" style="margin-top:12px"><h2>Other API</h2><label for="customApiName">Service Name</label><input id="customApiName" placeholder="e.g. pricing service"><label for="customApiUrl">Link / API URL</label><input id="customApiUrl" type="url" placeholder="https://..."><div class="toolbar"><button class="primary" onclick="saveCustomApi()">Save Service</button><button onclick="openSavedApi('customApiUrl')">Open Link ↗</button></div><div id="customApiStatus" class="tiny">No custom service configured.</div></div>
 </section>
 <section id="notifications" class="section">
- <div class="topline"><div><h1>🔔 Alerts</h1><div class="muted">All notifications, preferences and monitoring in one place</div></div><button class="primary" onclick="refreshAlertsPage()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>🔔 Alerts</h1><div class="muted">All notifications, preferences and monitoring in one place</div></div><button class="primary refresh-btn" onclick="refreshAlertsPage()">↻ Refresh</button></div>
 <div class="card" style="margin-bottom:12px">
   <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🔔 Notifications</h2><span class="pill">Preferences</span></div>
   <p class="muted">Enable or disable each alert individually. Your choices are saved on this device.</p>
@@ -352,7 +352,7 @@ nav button .ico{flex:0 0 22px}
  <div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 8px">⏱ NPC Loot Alerts</h3><div class="tiny" style="margin-bottom:8px">Choose the loot levels, lead times and NPCs to monitor.</div><div id="lootLevelAlarmSettings"></div><div class="divider" style="height:1px;background:var(--line);margin:10px 0"></div><div class="row" style="justify-content:space-between;gap:8px"><strong>Tracked NPCs</strong><button type="button" onclick="toggleAllLootNpcs()">Toggle All</button></div><div id="lootNpcAlarmSettings" class="list" style="margin-top:6px"><div class="tiny">NPCs appear after the loot timers load.</div></div></div>
 </section>
 <section id="technical" class="section">
- <div class="topline"><div><h1>Technical</h1><div class="muted">App maintenance, API key and diagnostics</div></div><button class="primary" onclick="refreshTechnicalPage()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Technical</h1><div class="muted">App maintenance, API key and diagnostics</div></div><button class="primary refresh-btn" onclick="refreshTechnicalPage()">↻ Refresh</button></div>
  <div class="card" style="margin-bottom:12px">
   <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1 1 180px;min-width:0"><h2 style="margin:0">📲 App Updates</h2><div class="tiny">Check whether a newer version of Torn Command Center is available.</div></div><button id="appUpdateBtn" class="primary" type="button" onclick="checkForAppUpdate()" style="white-space:normal;max-width:100%;flex:0 1 auto">↻ Check</button></div>
   <div id="appUpdateStatus" class="tiny" style="margin-top:8px">The app checks for updates when opened. You can also check manually here.</div>
