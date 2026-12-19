@@ -125,17 +125,22 @@ nav button .ico{flex:0 0 22px}
 <section id="city" class="section">
  <div class="topline"><div><h1>City & Shops</h1><div class="muted">Shop Stock da cidade</div></div><button class="primary" onclick="loadCity()">↻</button></div>
  <div class="card" style="margin-top:12px">
-  <div class="row" style="justify-content:space-between;align-items:center"><h2>🗺️ Torn City Map</h2><span class="pill">Live page</span></div>
-  <p class="muted tiny">Open the official Torn City map here. Use the map normally to find and collect drops.</p>
+  <div class="row" style="justify-content:space-between;align-items:center"><h2>🗺️ Torn City Map Markers</h2><span class="pill">TCC Userscript</span></div>
+  <p class="muted tiny">Highlight map drops with a large circular outline directly on Torn's official City map. The circles follow the map when you zoom or pan.</p>
   <div class="toolbar">
-   <button class="primary" type="button" onclick="loadCityMapEmbed()">Load City Map</button>
-   <a class="btnlink" href="https://www.torn.com/city.php" target="_blank" rel="noopener noreferrer">Open in Torn ↗</a>
+   <a class="btnlink primary" href="https://raw.githubusercontent.com/MiguelArantes/torn-command-center/main/userscripts/tcc-city-markers.user.js" target="_blank" rel="noopener noreferrer">Install / View City Markers ↗</a>
+   <a class="btnlink" href="https://www.torn.com/city.php" target="_blank" rel="noopener noreferrer">Open Torn City ↗</a>
   </div>
-  <div id="cityMapFrameStatus" class="notice" role="status">The map loads only when you press “Load City Map”. Torn may block embedded pages or sign-in cookies; if it does, use “Open in Torn”.</div>
-  <div id="cityMapFrameWrap" style="display:none;margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b1018">
-   <iframe id="cityMapFrame" title="Official Torn City Map" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;height:min(76vh,820px);min-height:560px;border:0;background:#0b1018"></iframe>
+  <div class="data-group">
+   <div class="data-group-title">Setup</div>
+   <ol style="margin:0;padding-left:20px">
+    <li>Install a userscript manager in your browser, such as Tampermonkey or Violentmonkey.</li>
+    <li>Open the City Markers script link above and install it in the userscript manager.</li>
+    <li>Open or reload <strong>Torn City</strong>. The drops will be surrounded by red circles.</li>
+   </ol>
   </div>
-  <p class="tiny" style="margin-top:10px">Map markers are not active yet. The TCC cannot read or draw over a cross-origin Torn iframe from this standalone page. The next integration step needs to run on the Torn page itself, and only while it is visible and actively being used.</p>
+  <p class="tiny">Privacy and game rules: this script reads only the item data already loaded in Torn's own City page, while that page is visible and focused. It makes no extra Torn requests, sends no data elsewhere, and never clicks or collects items for you. You collect items normally.</p>
+  <p class="tiny">If the circles do not appear, make sure the userscript manager is enabled on torn.com and reload the City page.</p>
  </div>
  <div class="notice" style="margin-top:10px">City Shops — shop stock (public data from the official API).</div>
  <div class="card" style="margin-top:10px"><div class="city-shop-picker"><div class="city-shop-picker-title">Shops</div><div id="cityShopChecks" class="city-shop-strip"><div class="empty">Load shop stock to choose shops.</div></div></div><div class="row" style="margin-top:12px"><input id="cityFilter" placeholder="Search available products..." oninput="renderCity()"></div><div id="cityData" class="list" style="margin-top:10px"><div class="empty">Choose a shop to view available products.</div></div></div>
