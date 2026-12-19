@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Torn Command Center",
+  "short_name": "Torn CC",
+  "description": "O teu painel pessoal para Torn City",
+  "lang": "pt-PT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1018",
+  "theme_color": "#10151f",
+  "icons": [
+    { "src": "./icons/tcc.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
