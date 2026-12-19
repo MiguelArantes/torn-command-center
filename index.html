@@ -338,7 +338,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
 'use strict';
 const API='https://api.torn.com/v2';
 let key=localStorage.getItem('tcc_api_key')||'';
-let cache={stocks:null,userStocks:null,stockForecasts:{},inventory:[],inventoryRaw:null,bazaar:null,itemmarket:null,publicBazaar:{},itemCatalog:null,chain:null,faction:null,travel:null,travelStocks:null,travelStockRows:[],bars:null,profile:null,money:null};
+let cache={stocks:null,userStocks:null,stockForecasts:{},inventory:[],inventoryRaw:null,bazaar:null,itemmarket:null,publicBazaar:{},marketLoading:{},marketErrors:{},itemCatalog:null,chain:null,faction:null,travel:null,travelStocks:null,travelStockRows:[],bars:null,profile:null,money:null};
 let keyRejected=false;
 const readJSON=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(k)||'')}catch{return fallback}};
 let local={watchlist:readJSON('tcc_watchlist',[]),players:readJSON('tcc_players',[]),targets:readJSON('tcc_targets',[])};
@@ -754,6 +754,12 @@ async function loadInventory(){
  cache.itemNames=cache.itemNames||{};cache.inventoryErrors=inventory.errors;
  renderInventory();
 }
+async function loadInventoryMarket(id){
+ const keyId=String(id);cache.marketLoading[keyId]=true;delete cache.marketErrors[keyId];renderInventory();
+ try{await fetchWeav3rMarket(id);}
+ catch(e){cache.marketErrors[keyId]=e.message||'Não foi possível consultar o mercado.';}
+ finally{delete cache.marketLoading[keyId];renderInventory();}
+}
 function renderInventory(){
  const q=$('invFilter').value.trim().toLowerCase(),cat=$('invCategory')?.value||'',raw=inventoryRows(),onSale=ownBazaarRows();
  const names=cache.itemNames||buildItemNames(cache.itemCatalog||{});cache.itemNames=names;
@@ -764,8 +770,15 @@ function renderInventory(){
  const rows=[...ids].map(id=>({id:Number(id),name:rowNames[id]||names[id]||'Item #'+id,held:inventoryById[id]||0,sale:bazaarById[id]||0,total:(inventoryById[id]||0)+(bazaarById[id]||0),category:cache.itemCategories?.[id]||inferInventoryCategory([...raw,...onSale].find(x=>itemId(x)===Number(id)),Number(id))})).filter(x=>(!cat||x.category===cat)&&(!q||(x.name+' '+x.id).toLowerCase().includes(q))).sort((a,b)=>a.name.localeCompare(b.name));
  const inventoryUnits=Object.values(inventoryById).reduce((a,b)=>a+b,0),listedUnits=Object.values(bazaarById).reduce((a,b)=>a+b,0),ownedUnits=inventoryUnits+listedUnits;
  const complete=!!cache.bazaar&&!cache.bazaar._error&&!cache.bazaar._fallbackError&&!(cache.inventoryErrors?.length),summary=`<div class="data-panel"><div class="data-tile"><div class="data-icon">🎒</div><div class="data-label">No inventário</div><div class="data-value">${inventoryUnits.toLocaleString('pt-PT')}</div></div><div class="data-tile"><div class="data-icon">🏷️</div><div class="data-label">À venda no Bazaar</div><div class="data-value">${cache.bazaar?(!cache.bazaar._error&&!cache.bazaar._fallbackError?listedUnits.toLocaleString('pt-PT'):'—'):'—'}</div></div><div class="data-tile"><div class="data-icon">📦</div><div class="data-label">Stock total teu</div><div class="data-value">${complete?ownedUnits.toLocaleString('pt-PT'):'—'}</div><div class="data-hint">${complete?'Inventário + Bazaar':'Dados incompletos — confirma os avisos'}</div></div></div>`;
- const cards=rows.map(x=>`<div class="inv-row"><div class="inv-main"><div class="inv-name">${esc(x.name)}</div><div class="inv-id">Item ID ${x.id}</div></div><div class="inv-counts"><div class="inv-count"><strong>${x.held.toLocaleString('pt-PT')}</strong><span class="inv-count-label">Inventário</span></div><div class="inv-count"><strong>${x.sale.toLocaleString('pt-PT')}</strong><span class="inv-count-label">Bazaar</span></div><div class="inv-count total"><strong>${x.total.toLocaleString('pt-PT')}</strong><span class="inv-count-label">Total</span></div></div></div>`).join('');
- const status=`<div class="tiny">Inventário consultado em ${cache.inventoryRaw?.fetchedAt?new Date(cache.inventoryRaw.fetchedAt).toLocaleTimeString('pt-PT'): '—'} (pedido sem cache) · ${raw.length} linhas de inventário (consulta global, com paginação) · ${onSale.length} anúncios teus reconhecidos no Bazaar · ${ids.size} tipos de item${cache.inventoryErrors?.length?' · Avisos: '+esc(cache.inventoryErrors.join(' | ')):''}${cache.bazaar?(cache.bazaar._error||cache.bazaar._fallbackError)?' · Bazaar: '+esc(cache.bazaar._error||cache.bazaar._fallbackError):'':''}</div>`;
+ const cards=rows.map(x=>{
+ const market=cache.publicBazaar?.[String(x.id)],marketRows=(market?.data?.listings||[]).filter(r=>!r.sponsored).map(r=>({price:Number(r.price),qty:Number(r.quantity)||0})).filter(r=>Number.isFinite(r.price)&&r.price>=0);
+ const marketFloor=marketRows.length?Math.min(...marketRows.map(r=>r.price)):null,marketUnits=marketRows.reduce((n,r)=>n+r.qty,0);
+ const ownPrices=onSale.filter(r=>itemId(r)===x.id).map(itemPrice).filter(p=>p!==null),ownFloor=ownPrices.length?Math.min(...ownPrices):null;
+ const diff=ownFloor!==null&&marketFloor!==null?ownFloor-marketFloor:null,loading=!!cache.marketLoading?.[String(x.id)],marketError=cache.marketErrors?.[String(x.id)];
+ const marketInfo=market?.data?marketRows.length?`<div class="tiny" style="margin-top:7px">TornW3B · ${marketRows.length} anúncios · ${marketUnits.toLocaleString('pt-PT')} unidades · mínimo ${money(marketFloor)}${ownFloor!==null?' · teu mínimo '+money(ownFloor):''}${diff!==null?' · '+(diff>0?'acima '+money(diff):diff<0?'abaixo '+money(-diff):'igual ao mínimo'):''} · ${new Date(market.fetchedAt).toLocaleTimeString('pt-PT')}</div>`:'<div class="tiny" style="margin-top:7px">TornW3B: sem anúncios públicos não patrocinados · '+new Date(market.fetchedAt).toLocaleTimeString('pt-PT')+'</div>':marketError?`<div class="tiny bad" style="margin-top:7px">${esc(marketError)}</div>`:'';
+ return `<div class="inv-row"><div class="inv-main"><div class="inv-name">${esc(x.name)}</div><div class="inv-id">Item ID ${x.id}</div>${marketInfo}<div style="margin-top:6px"><button class="secondary" onclick="loadInventoryMarket(${x.id})" ${loading?'disabled':''}>${loading?'A consultar…':market?.data?'Atualizar mercado':'Consultar mercado'}</button></div></div><div class="inv-counts"><div class="inv-count"><strong>${x.held.toLocaleString('pt-PT')}</strong><span class="inv-count-label">Inventário</span></div><div class="inv-count"><strong>${x.sale.toLocaleString('pt-PT')}</strong><span class="inv-count-label">Bazaar</span></div><div class="inv-count total"><strong>${x.total.toLocaleString('pt-PT')}</strong><span class="inv-count-label">Total</span></div></div></div>`;
+ }).join('');
+ const status=`<div class="tiny">Inventário consultado em ${cache.inventoryRaw?.fetchedAt?new Date(cache.inventoryRaw.fetchedAt).toLocaleTimeString('pt-PT'): '—'} (pedido sem cache) · ${raw.length} linhas de inventário (consulta global, com paginação) · ${onSale.length} anúncios teus reconhecidos no Bazaar · ${ids.size} tipos de item · preços públicos consultados apenas quando pedidos (TornW3B)${cache.inventoryErrors?.length?' · Avisos: '+esc(cache.inventoryErrors.join(' | ')):''}${cache.bazaar?(cache.bazaar._error||cache.bazaar._fallbackError)?' · Bazaar: '+esc(cache.bazaar._error||cache.bazaar._fallbackError):'':''}</div>`;
  $('inventoryData').innerHTML=summary+status+(cards?`<div class="inv-list">${cards}</div>`:'<div class="empty">Não foram encontrados itens para este filtro.</div>')+`<details class="data-debug"><summary>Diagnóstico (respostas da API)</summary><div class="tiny">Se os números não coincidirem, abre aqui e envia-me o conteúdo para ajustar ao formato exato.</div><pre>INVENTORY\n${esc(JSON.stringify(cache.inventoryRaw,null,2))}\n\nBAZAAR\n${esc(JSON.stringify(cache.bazaar,null,2))}</pre></details>`;
 }
 
