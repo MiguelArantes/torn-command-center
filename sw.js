@@ -1,4 +1,4 @@
-const CACHE_NAME = "torn-command-center-v21";
+const CACHE_NAME = "torn-command-center-v22";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/tcc-192.png"];
 const BG_DB = "tcc-background-v1";
 const BG_TAG = "tcc-alert-check";
@@ -63,6 +63,17 @@ function num(v) {
   if(v && typeof v==="object") return Number(v.remaining??v.current??v.value);
   return Number(v);
 }
+async function claimFinishedRaceIds(ids) {
+  const db=await openBgDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction("state","readwrite"),store=tx.objectStore("state"),req=store.get("racing-finished-seen");
+    let result=null;
+    req.onsuccess=()=>{const previous=Array.isArray(req.result)?req.result:null,unique=[...new Set((ids||[]).map(String))],known=new Set(previous||[]),newIds=previous?unique.filter(id=>!known.has(id)):[];result={firstCheck:!previous,newIds};store.put([...new Set([...(previous||[]),...unique])].slice(-300),"racing-finished-seen")};
+    req.onerror=()=>{try{tx.abort()}catch{}};
+    tx.oncomplete=()=>{db.close();resolve(result||{firstCheck:false,newIds:[]})};
+    tx.onerror=()=>{db.close();reject(tx.error)};
+  });
+}
 async function logEvent(level,event,details={}) {
   try {
     const rows=(await bgGet("diagnostic-logs"))||[];
@@ -73,9 +84,9 @@ async function logEvent(level,event,details={}) {
   }
 }
 async function notify(id,title,body,prefs) {
-  if(prefs && prefs[id]===false) { await logEvent('info','Notificação ignorada: preferência desligada',{id}); return; }
+  if(prefs && prefs[id]===false) { await logEvent('info','Notificação ignorada: preferência desligada',{id}); return false; }
   await logEvent('info','A enviar notificação',{id,title});
-  try { await self.registration.showNotification(title,{body,tag:"tcc-"+id+"-"+Date.now(),renotify:true,requireInteraction:true,vibrate:[200,100,200],silent:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}}); await logEvent('success','Notificação enviada',{id,title}); } catch(error) { await logEvent('error','Falha ao apresentar notificação',{id,message:error.message}); throw error; }
+  try { await self.registration.showNotification(title,{body,tag:"tcc-"+id+"-"+Date.now(),renotify:true,requireInteraction:true,vibrate:[200,100,200],silent:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}}); await logEvent('success','Notificação enviada',{id,title}); return true; } catch(error) { await logEvent('error','Falha ao apresentar notificação',{id,message:error.message}); return false; }
 }
 async function backgroundCheck() {
   const started=Date.now();
@@ -96,7 +107,7 @@ async function backgroundCheck() {
       if(Number.isFinite(cur)&&Number.isFinite(max)&&max>0) {
         const active=cur>=max,sk="bar_"+k,prior=states[sk];
         await logEvent("info","Estado de recurso avaliado",{resource:k,current:cur,maximum:max,full:active,previousState:prior??null,alertEnabled:prefs[k+"_full"]!==false});
-        if(active&&prior!==true&&prior!==undefined) await notify(k+"_full",({energy:"Energia",nerve:"Nerve",happy:"Happy"})[k]+" cheio", "Recurso completo: "+cur+"/"+max+".",prefs);
+        if(active&&prior!==true) await notify(k+"_full",({energy:"Energia",nerve:"Nerve",happy:"Happy"})[k]+" cheio", "Recurso completo: "+cur+"/"+max+".",prefs);
         states[sk]=active;
       }
     }
@@ -139,31 +150,24 @@ async function backgroundCheck() {
   if(racesResult.status==="fulfilled") {
     const raw=racesResult.value;
     const races=raw.races||raw.user?.races||raw.data?.races||(Array.isArray(raw)?raw:[]);
-    const seen=(await bgGet("racing-finished-seen"))||null;
     const finished=[];
     for(const race of races) {
       if(!race||typeof race!=="object") continue;
       const id=String(race.id??race.race_id??race.racing_id??"");
       if(!id) continue;
       const status=String(race.status??race.state??"").toLowerCase();
-      const done=/finish|complete|ended|over/.test(status)||race.completed===true||race.finished===true;
+      const done=status==="finished"||/finish|complete|ended|over/.test(status)||race.completed===true||race.finished===true;
       if(done) finished.push({id,race});
     }
-    await logEvent("info","Corridas avaliadas",{returned:races.length,finished:finished.length,firstCheck:seen===null});
-    if(seen===null) {
-      await bgSet("racing-finished-seen",finished.map(x=>x.id));
-    } else {
-      const known=new Set(seen);
-      for(const entry of finished) if(!known.has(entry.id)) {
-        const race=entry.race;
-        const position=race.position??race.place??race.rank;
-        const track=race.track_name??race.track?.name??"";
-        const car=race.car_name??race.car?.name??"";
-        const result=[position!=null?"Posição: "+position:"",track,car].filter(Boolean).join(" · ");
-        await notify("race_finished","🏁 Corrida terminada",result||"A tua corrida terminou. Abre o TCC para consultar o resultado.",prefs);
-        known.add(entry.id);
-      }
-      await bgSet("racing-finished-seen",Array.from(known).slice(-300));
+    const claim=await claimFinishedRaceIds(finished.map(x=>x.id));
+    await logEvent("info","Corridas avaliadas",{returned:races.length,finished:finished.length,firstCheck:claim.firstCheck,newFinished:claim.newIds.length});
+    for(const entry of finished) if(claim.newIds.includes(entry.id)) {
+      const race=entry.race;
+      const position=race.position??race.place??race.rank??race.results?.[0]?.position;
+      const track=race.track_name??race.track?.name??"";
+      const title=race.title||"Corrida";
+      const result=[title,position!=null?"Posição: "+position:"",track].filter(Boolean).join(" · ");
+      await notify("race_finished","🏁 Corrida terminada",result||"A tua corrida terminou. Abre o TCC para consultar o resultado.",prefs);
     }
   }
   const rankedWar=warsResult.status==="fulfilled"?(warsResult.value.wars?.ranked??null):null;
