@@ -72,8 +72,8 @@ async function backgroundCheck() {
   if(!cfg || !cfg.key || cfg.monitor?.enabled===false) return;
   if(typeof navigator!=="undefined" && navigator.onLine===false) return;
   const prefs=cfg.notifications||{},monitor=cfg.monitor||{},states=(await bgGet("alarm-states"))||{};
-  const jobs=await Promise.allSettled([torn("/user/bars",cfg.key),torn("/user/cooldowns",cfg.key),torn("/user/money",cfg.key),torn("/user/races",cfg.key,{limit:100})]);
-  const [barsResult,cooldownsResult,moneyResult,racesResult]=jobs;
+  const jobs=await Promise.allSettled([torn("/user/bars",cfg.key),torn("/user/cooldowns",cfg.key),torn("/user/money",cfg.key),torn("/user/races",cfg.key,{limit:100}),torn("/faction/wars",cfg.key)]);
+  const [barsResult,cooldownsResult,moneyResult,racesResult,warsResult]=jobs;
   if(barsResult.status==="fulfilled") {
     const raw=barsResult.value, bars=raw.bars||raw;
     for(const k of ["energy","nerve","happy"]) {
@@ -149,10 +149,13 @@ async function backgroundCheck() {
       await bgSet("racing-finished-seen",Array.from(known).slice(-300));
     }
   }
-  if(cfg.war?.start) {
-    const start=new Date(cfg.war.start).getTime(),now=Date.now(),left=start-now;
+  const rankedWar=warsResult.status==="fulfilled"?(warsResult.value.wars?.ranked??null):null;
+  const warStart=rankedWar&&Number(rankedWar.start)>0?Number(rankedWar.start)*1000:null;
+  if(warStart) {
+    const start=warStart,now=Date.now(),left=start-now;
     if(Number.isFinite(start)&&left>=-5*60*1000) {
       const fired=(await bgGet("war-fired"))||{};
+      if(fired.warId!==rankedWar.war_id){for(const key of Object.keys(fired))if(key!=="warId")delete fired[key];fired.warId=rankedWar.war_id;}
       const alerts=[["war_48h",48*3600000,"Guerra daqui a 48 horas","Está na altura de preparar o stack de energia."],["war_6h",6*3600000,"Guerra daqui a 6 horas","Última preparação do stack de energia."],["war_1h",3600000,"Guerra daqui a 1 hora","A guerra está quase a começar."],["war_start",0,"A guerra começou!","É hora de entrar em ação."]];
       for(const [id,ms,title,body] of alerts) if(left<=ms&&!fired[id]&&left>=-5*60*1000) {await notify(id,title,body,prefs);fired[id]=true;}
       await bgSet("war-fired",fired);
