@@ -1,4 +1,4 @@
-const CACHE_NAME = "torn-command-center-v20";
+const CACHE_NAME = "torn-command-center-v21";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/tcc-192.png"];
 const BG_DB = "tcc-background-v1";
 const BG_TAG = "tcc-alert-check";
@@ -63,17 +63,31 @@ function num(v) {
   if(v && typeof v==="object") return Number(v.remaining??v.current??v.value);
   return Number(v);
 }
+async function logEvent(level,event,details={}) {
+  try {
+    const rows=(await bgGet("diagnostic-logs"))||[];
+    rows.push({at:Date.now(),source:"service-worker",level,event,details});
+    await bgSet("diagnostic-logs",rows.slice(-150));
+  } catch(error) {
+    // Logging must never stop alert monitoring.
+  }
+}
 async function notify(id,title,body,prefs) {
-  if(prefs && prefs[id]===false) return;
-  await self.registration.showNotification(title,{body,tag:"tcc-"+id+"-"+Date.now(),renotify:true,requireInteraction:true,vibrate:[200,100,200],silent:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}});
+  if(prefs && prefs[id]===false) { await logEvent('info','Notificação ignorada: preferência desligada',{id}); return; }
+  await logEvent('info','A enviar notificação',{id,title});
+  try { await self.registration.showNotification(title,{body,tag:"tcc-"+id+"-"+Date.now(),renotify:true,requireInteraction:true,vibrate:[200,100,200],silent:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}}); await logEvent('success','Notificação enviada',{id,title}); } catch(error) { await logEvent('error','Falha ao apresentar notificação',{id,message:error.message}); throw error; }
 }
 async function backgroundCheck() {
+  const started=Date.now();
+  await logEvent('info','Verificação em background iniciada',{});
   const cfg=await bgGet("config");
-  if(!cfg || !cfg.key || cfg.monitor?.enabled===false) return;
-  if(typeof navigator!=="undefined" && navigator.onLine===false) return;
+  if(!cfg || !cfg.key || cfg.monitor?.enabled===false) { await logEvent('warn','Verificação ignorada: configuração ou monitorização desativada',{hasConfig:!!cfg,hasKey:!!cfg?.key,monitorEnabled:cfg?.monitor?.enabled}); return; }
+  if(typeof navigator!=="undefined" && navigator.onLine===false) { await logEvent('warn','Verificação ignorada: dispositivo offline',{}); return; }
   const prefs=cfg.notifications||{},monitor=cfg.monitor||{},states=(await bgGet("alarm-states"))||{};
   const jobs=await Promise.allSettled([torn("/user/bars",cfg.key),torn("/user/cooldowns",cfg.key),torn("/user/money",cfg.key),torn("/user/races",cfg.key,{limit:100}),torn("/faction/wars",cfg.key)]);
   const [barsResult,cooldownsResult,moneyResult,racesResult,warsResult]=jobs;
+  const endpointNames=['/user/bars','/user/cooldowns','/user/money','/user/races','/faction/wars'];
+  for(let i=0;i<jobs.length;i++){const j=jobs[i];await logEvent(j.status==='fulfilled'?'success':'error','Consulta Torn '+endpointNames[i],j.status==='fulfilled'?{status:'ok'}:{status:'error',message:j.reason?.message||'Erro desconhecido'});}
   if(barsResult.status==="fulfilled") {
     const raw=barsResult.value, bars=raw.bars||raw;
     for(const k of ["energy","nerve","happy"]) {
@@ -185,10 +199,12 @@ async function backgroundCheck() {
     }
   }
   await bgSet("alarm-states",states);
-  await bgSet("background-last-run",{at:Date.now(),errors:jobs.filter(x=>x.status==="rejected").map(x=>x.reason?.message||"Erro API")});
+  const errors=jobs.filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Erro API');
+  await bgSet("background-last-run",{at:Date.now(),durationMs:Date.now()-started,errors});
+  await logEvent(errors.length?'warn':'success','Verificação em background concluída',{durationMs:Date.now()-started,errorCount:errors.length,errors});
 }
 self.addEventListener("periodicsync", event => {
-  if(event.tag===BG_TAG) event.waitUntil(backgroundCheck());
+  if(event.tag===BG_TAG) event.waitUntil(backgroundCheck().catch(async error=>{await logEvent('error','Falha geral na verificação em background',{message:error.message,stack:String(error.stack||'').slice(0,500)});throw error;}));
 });
 self.addEventListener("notificationclick", event => {
   event.notification.close();
