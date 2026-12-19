@@ -134,7 +134,7 @@ async function backgroundCheck() {
       if(response.ok&&loot.status!==false&&!loot.error) {
         const lp=cfg.lootPrefs||{},levels=lp.levels||{},npcs=lp.npcs||{},leads=lp.leadMinutes||{},fired=(await bgGet("loot-fired"))||{},now=Math.floor(Date.now()/1000);
         for(const [npcId,npc] of Object.entries(loot)) {
-          if(!/^\\d+$/.test(npcId)||!npc||typeof npc!=="object"||npcs[npcId]===false) continue;
+          if(!/^\d+$/.test(npcId)||!npc||typeof npc!=="object"||npcs[npcId]===false) continue;
           for(const level of [2,3,4,5]) {
             if(!levels[level]) continue;
             const ts=Number(npc["loot_"+level]),lead=Math.max(1,Number(leads[level])||5)*60,alarmKey=npcId+"_"+level+"_"+ts;
