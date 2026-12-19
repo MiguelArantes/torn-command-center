@@ -128,7 +128,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
  <div class="grid">
   <div class="card"><div class="klabel">Current Portfolio Value</div><div class="kpi" id="stocksPortfolioValue" style="font-size:clamp(16px,4.2vw,21px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums">—</div><div class="tiny" id="stocksPortfolioMeta">A carregar participações…</div></div>
   <div class="card"><div class="klabel">Shares Owned</div><div class="kpi" id="stocksOwnedCount">—</div><div class="tiny">Companies Held</div></div>
-  <div class="card wide"><div class="stocks-list-header"><div><h2 style="margin:0">📈 Stock Market</h2><div class="tiny">Todas as empresas e o preço atual per share</div></div><input id="stocksFilter" class="stocks-filter" placeholder="Searchr empresa ou ticker…" oninput="renderStocks()"></div><div id="stocksUpdated" class="tiny" style="margin:8px 0">Ainda sem atualização.</div><div id="stocksData" class="list"><div class="empty">Carrega em Refresh para consultar as ações.</div></div></div>
+  <div class="card wide"><div class="stocks-list-header"><div><h2 style="margin:0">📈 Stock Market</h2><div class="tiny">All companies and current share prices</div></div><input id="stocksFilter" class="stocks-filter" placeholder="Search company or ticker…" oninput="renderStocks()"><div class="row" style="gap:7px;flex-wrap:wrap"><select id="stocksDirectionFilter" aria-label="Filter by forecast direction" onchange="renderStocks()" style="flex:1;min-width:120px"><option value="all">All directions</option><option value="up">Likely up</option><option value="down">Likely down</option><option value="sideways">Sideways</option><option value="unknown">No forecast</option></select><select id="stocksConfidenceFilter" aria-label="Filter by confidence" onchange="renderStocks()" style="flex:1;min-width:120px"><option value="all">All confidence</option><option value="high">High confidence</option><option value="medium">Medium confidence</option><option value="low">Low confidence</option></select><select id="stocksSort" aria-label="Sort stocks" onchange="renderStocks()" style="flex:1;min-width:145px"><option value="name">Sort: Company name</option><option value="estimate_desc">Estimate: highest first</option><option value="estimate_asc">Estimate: lowest first</option></select></div></div><div id="stocksUpdated" class="tiny" style="margin:8px 0">Not updated yet.</div><div id="stocksData" class="list"><div class="empty">Tap Refresh to load stocks.</div></div></div>
   <div class="card wide"><h2>🔮 7-Day Forecast</h2><div class="muted tiny">Direção provável calculada com o histórico semanal da API oficial, tendência e volatilidade. Não guarda histórico local nem garante o resultado.</div><div class="tiny" id="stocksForecastStatus" style="margin-top:8px">Forecasts are calculated when the market is refreshed.</div></div>
  </div>
  <div class="notice" style="margin-top:12px">Source: API oficial do Torn. O valor da carteira é calculado com o número de ações detidas × preço atual de mercado; não inclui dividendos futuros nem valor de bónus.</div>
@@ -578,14 +578,14 @@ async function loadOwnBazaarData(){
 }
 async function loadStocks(){
  if(!key){$('stocksData').innerHTML='<div class="empty">Set up your API key first.</div>';return}
- $('stocksData').innerHTML='<div class="empty">A consultar mercado, carteira e histórico semanal…</div>';
- $('stocksForecastStatus').textContent='A recolher o histórico semanal de cada ação…';
+ $('stocksData').innerHTML='<div class="empty">Loading market, portfolio and weekly history…</div>';
+ $('stocksForecastStatus').textContent='Collecting weekly history for each stock…';
  const [market,owned]=await Promise.all([safe('/torn/stocks'),safe('/user/stocks')]);
- if(market._error){$('stocksData').innerHTML='<div class="bad">Não foi possível carregar o mercado: '+esc(market._error)+'</div>';return}
+ if(market._error){$('stocksData').innerHTML='<div class="bad">Could not load the market: '+esc(market._error)+'</div>';return}
  cache.stocks=market.stocks||market.data?.stocks||[];
  cache.userStocks=owned._error?null:(owned.stocks||owned.data?.stocks||[]);
  cache.stockForecasts={};
- $('stocksUpdated').textContent='Atualizado: '+new Date().toLocaleString('pt-PT')+(owned._error?' · Carteira indisponível: '+owned._error:'');
+ $('stocksUpdated').textContent='Updated: '+new Date().toLocaleString('en-US')+(owned._error?' · Portfolio unavailable: '+owned._error:'');
  renderStocks();
  const list=cache.stocks.filter(st=>st&&st.id!=null);
  let done=0,failed=0,next=0;
@@ -593,7 +593,7 @@ async function loadStocks(){
   while(next<list.length){const st=list[next++];const d=await safe('/torn/'+encodeURIComponent(st.id)+'/stocks',{cat:'week'});if(!d._error){const detail=d.stocks||d.data?.stocks||d;cache.stockForecasts[String(st.id)]=estimateStockWeek(detail)}else{cache.stockForecasts[String(st.id)]={direction:'unknown',confidence:'—',reason:'Histórico indisponível'}}done++;if(d._error)failed++;if(done%5===0||done===list.length){$('stocksForecastStatus').textContent='Histórico analisado: '+done+'/'+list.length+(failed?' · '+failed+' sem dados':'');renderStocks();}}
  });
  await Promise.all(workers);
- $('stocksForecastStatus').textContent='Estimativas calculadas com dados da API · '+done+' ações analisadas'+(failed?' · '+failed+' sem histórico':'')+'. Não é uma garantia de evolução.';
+ $('stocksForecastStatus').textContent='Estimates calculated from API data · '+done+' stocks analyzed'+(failed?' · '+failed+' without history':'')+'. These are not guaranteed outcomes.';
  renderStocks();
 }
 function estimateStockWeek(stock){
@@ -626,23 +626,39 @@ function estimateStockWeek(stock){
 }
 function renderStockForecast(f){
  if(!f)return '<small class="muted">Forecast: calculating…</small>';
- if(f.direction==='unknown')return '<small class="muted">7 days: sem dados suficientes</small>';
- const label=f.direction==='up'?'↑ Provável subida':f.direction==='down'?'↓ Provável descida':'↔ Tendência lateral';
+ if(f.direction==='unknown')return '<small class="muted">7-day forecast: insufficient data</small>';
+ const label=f.direction==='up'?'↑ Likely up':f.direction==='down'?'↓ Likely down':'↔ Sideways trend';
  const color=f.direction==='up'?'var(--green)':f.direction==='down'?'var(--red)':'var(--muted)';
- const pct=Number.isFinite(f.estimated)?' · estimativa '+(f.estimated>0?'+':'')+f.estimated.toFixed(1)+'%':'';
- return `<div style="margin-top:8px;padding-top:7px;border-top:1px solid var(--line)"><small style="font-weight:800;color:${color}">${label}</small><small> · Confiança ${esc(f.confidence)}${pct}</small></div>`;
+ const pct=Number.isFinite(f.estimated)?' · estimate '+(f.estimated>0?'+':'')+f.estimated.toFixed(1)+'%':'';
+ return `<div style="margin-top:8px;padding-top:7px;border-top:1px solid var(--line)"><small style="font-weight:800;color:${color}">${label}</small><small> · Confidence ${esc(f.confidence)}${pct}</small></div>`;
 }
 function renderStocks(){
  const all=Array.isArray(cache.stocks)?cache.stocks:[],owned=Array.isArray(cache.userStocks)?cache.userStocks:[];
  const byId=new Map(owned.map(x=>[String(x.id),x]));
  let portfolio=0,ownedCount=0;
  all.forEach(st=>{const h=byId.get(String(st.id));if(h){const shares=Number(h.shares)||0,price=Number(st.market?.price);if(shares>0){ownedCount++;if(Number.isFinite(price))portfolio+=shares*price;}}});
- const portfolioFull=cache.userStocks===null?'Unavailable':money(portfolio);const portfolioCompact=cache.userStocks===null?'Unavailable':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2}).format(portfolio);$('stocksPortfolioValue').textContent=portfolioCompact;$('stocksPortfolioValue').title=portfolioFull;$('stocksPortfolioValue').setAttribute('aria-label','Valor completo da carteira: '+portfolioFull);
+ const portfolioFull=cache.userStocks===null?'Unavailable':money(portfolio);const portfolioCompact=cache.userStocks===null?'Unavailable':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2}).format(portfolio);$('stocksPortfolioValue').textContent=portfolioCompact;$('stocksPortfolioValue').title=portfolioFull;$('stocksPortfolioValue').setAttribute('aria-label','Full portfolio value: '+portfolioFull);
  $('stocksOwnedCount').textContent=cache.userStocks===null?'—':String(ownedCount);
- $('stocksPortfolioMeta').textContent=cache.userStocks===null?'A API Key precisa de acesso limitado à seleção user/stocks.':ownedCount+' posições · valorização ao preço atual';
+ $('stocksPortfolioMeta').textContent=cache.userStocks===null?'Your API key needs access to the user/stocks selection.':ownedCount+' positions · valued at current market prices';
  const q=($('stocksFilter')?.value||'').trim().toLowerCase();
- const rows=all.filter(st=>(String(st.name||'')+' '+String(st.acronym||'')+' '+String(st.id||'')).toLowerCase().includes(q)).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
- $('stocksData').innerHTML=rows.length?rows.map(st=>{const h=byId.get(String(st.id)),price=Number(st.market?.price),shares=Number(h?.shares)||0,value=Number.isFinite(price)?price*shares:null,forecast=cache.stockForecasts?.[String(st.id)];return `<div class="item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><strong>${esc(st.name||'Stock #'+st.id)}</strong><small>${esc(st.acronym||'')} · ID ${esc(st.id)}</small></div><div style="text-align:right;white-space:nowrap"><strong>${Number.isFinite(price)?money(price):'—'}</strong><small>per share</small></div></div><div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-top:7px"><small>${shares>0?'Em carteira: '+shares.toLocaleString('pt-PT')+' ações':'Não detida'}</small><small>${shares>0?'Valor atual: '+(value==null?'—':money(value)):'Cap. mercado: '+(st.market?.cap==null?'—':money(st.market.cap))}</small></div>${renderStockForecast(forecast)}${st.bonus?.description?`<small style="display:block;margin-top:5px">Bonus: ${esc(st.bonus.description)}</small>`:''}</div>`}).join(''):'<div class="empty">'+(all.length?'Não foram encontradas ações com esse filtro.':'Sem dados de ações.')+'</div>';
+ const direction=$('stocksDirectionFilter')?.value||'all',confidence=$('stocksConfidenceFilter')?.value||'all',sort=$('stocksSort')?.value||'name';
+ let rows=all.filter(st=>{
+  const forecast=cache.stockForecasts?.[String(st.id)]||{direction:'unknown',confidence:'—'};
+  const matchesText=(String(st.name||'')+' '+String(st.acronym||'')+' '+String(st.id||'')).toLowerCase().includes(q);
+  const matchesDirection=direction==='all'||forecast.direction===direction;
+  const matchesConfidence=confidence==='all'||String(forecast.confidence||'').toLowerCase()===confidence;
+  return matchesText&&matchesDirection&&matchesConfidence;
+ });
+ rows.sort((a,b)=>{
+  if(sort==='estimate_desc'||sort==='estimate_asc'){
+   const av=Number(cache.stockForecasts?.[String(a.id)]?.estimated),bv=Number(cache.stockForecasts?.[String(b.id)]?.estimated);
+   const an=Number.isFinite(av),bn=Number.isFinite(bv);
+   if(an!==bn)return an?-1:1;
+   if(an&&av!==bv)return sort==='estimate_desc'?bv-av:av-bv;
+  }
+  return String(a.name||'').localeCompare(String(b.name||''));
+ });
+ $('stocksData').innerHTML=rows.length?rows.map(st=>{const h=byId.get(String(st.id)),price=Number(st.market?.price),shares=Number(h?.shares)||0,value=Number.isFinite(price)?price*shares:null,forecast=cache.stockForecasts?.[String(st.id)];return `<div class="item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><strong>${esc(st.name||'Stock #'+st.id)}</strong><small>${esc(st.acronym||'')} · ID ${esc(st.id)}</small></div><div style="text-align:right;white-space:nowrap"><strong>${Number.isFinite(price)?money(price):'—'}</strong><small>per share</small></div></div><div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-top:7px"><small>${shares>0?'Owned: '+shares.toLocaleString('en-US')+' shares':'Not owned'}</small><small>${shares>0?'Current value: '+(value==null?'—':money(value)):'Market cap: '+(st.market?.cap==null?'—':money(st.market.cap))}</small></div>${renderStockForecast(forecast)}${st.bonus?.description?`<small style="display:block;margin-top:5px">Bonus: ${esc(st.bonus.description)}</small>`:''}</div>`}).join(''):'<div class="empty">'+(all.length?'No stocks match these filters.':'No stock data available.')+'</div>';
 }
 
 async function loadMarket(){
