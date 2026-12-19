@@ -124,7 +124,19 @@ nav button .ico{flex:0 0 22px}
 </section>
 <section id="city" class="section">
  <div class="topline"><div><h1>City & Shops</h1><div class="muted">Shop Stock da cidade</div></div><button class="primary" onclick="loadCity()">↻</button></div>
- <div class="card" style="margin-top:12px"><h2>🔎 City Drops — Items to Collect</h2><div class="muted tiny">Personal list of drops found on the map. Saved on this device and kept separate from inventory and shops.</div><div class="toolbar"><a class="btnlink primary" href="https://www.torn.com/city.php" target="_blank" rel="noopener noreferrer">Open City Map ↗</a><button type="button" onclick="showCityDropEntry()">＋ Add Item</button></div><div id="cityDropEntry" style="display:none;background:var(--panel2);padding:10px;border-radius:10px;margin:8px 0"><label>Item Name</label><input id="cityDropName" placeholder="Ex.: Xanax"><div class="row"><div style="flex:1"><label>Tipo</label><select id="cityDropType"><option>Drugs</option><option>Cans</option><option>Bottles</option><option>Medical</option><option>Other</option></select></div><div style="flex:1"><label>Quantity</label><input id="cityDropQty" type="number" min="1" value="1"></div></div><label>Location / Notes (optional)</label><input id="cityDropLocation" placeholder="Ex.: perto do hospital"><div class="toolbar"><button class="primary" onclick="addCityDrop()">Save Item</button><button onclick="hideCityDropEntry()">Cancel</button></div></div><div class="row" style="gap:8px;margin:8px 0"><select id="cityDropFilter" onchange="renderCityDrops()"><option value="all">All Types</option><option>Drugs</option><option>Cans</option><option>Bottles</option><option>Medical</option><option>Other</option></select><button onclick="clearCollectedCityDrops()">Clear Collected</button></div><div id="cityDropSummary" class="data-panel"></div><div id="cityDrops" class="empty">No drops recorded yet.</div><div class="tiny">Nota: o Torn não disponibiliza estes drops no endpoint City Shops. Nesta versão podes registar os itens encontrados manualmente; a leitura automática do mapa exige uma captura da sessão do Torn, ainda não disponível no HTML local.</div></div>
+ <div class="card" style="margin-top:12px">
+  <div class="row" style="justify-content:space-between;align-items:center"><h2>🗺️ Torn City Map</h2><span class="pill">Live page</span></div>
+  <p class="muted tiny">Open the official Torn City map here. Use the map normally to find and collect drops.</p>
+  <div class="toolbar">
+   <button class="primary" type="button" onclick="loadCityMapEmbed()">Load City Map</button>
+   <a class="btnlink" href="https://www.torn.com/city.php" target="_blank" rel="noopener noreferrer">Open in Torn ↗</a>
+  </div>
+  <div id="cityMapFrameStatus" class="notice" role="status">The map loads only when you press “Load City Map”. Torn may block embedded pages or sign-in cookies; if it does, use “Open in Torn”.</div>
+  <div id="cityMapFrameWrap" style="display:none;margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b1018">
+   <iframe id="cityMapFrame" title="Official Torn City Map" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;height:min(76vh,820px);min-height:560px;border:0;background:#0b1018"></iframe>
+  </div>
+  <p class="tiny" style="margin-top:10px">Map markers are not active yet. The TCC cannot read or draw over a cross-origin Torn iframe from this standalone page. The next integration step needs to run on the Torn page itself, and only while it is visible and actively being used.</p>
+ </div>
  <div class="notice" style="margin-top:10px">City Shops — shop stock (public data from the official API).</div>
  <div class="card" style="margin-top:10px"><div class="city-shop-picker"><div class="city-shop-picker-title">Shops</div><div id="cityShopChecks" class="city-shop-strip"><div class="empty">Load shop stock to choose shops.</div></div></div><div class="row" style="margin-top:12px"><input id="cityFilter" placeholder="Search available products..." oninput="renderCity()"></div><div id="cityData" class="list" style="margin-top:10px"><div class="empty">Choose a shop to view available products.</div></div></div>
 </section>
@@ -535,16 +547,14 @@ function renderTravel(o){
  <div class="data-row"><span>Departure</span><strong>${esc(from)}</strong></div><div class="data-row"><span>Estimated Arrival</span><strong>${esc(to)}</strong></div></div>
  <details class="data-debug"><summary>View Technical Response (JSON)</summary><pre>${esc(JSON.stringify(o,null,2))}</pre></details>`;
 }
-// City drops: registo local separado do inventário e dos stocks das lojas.
-function cityDrops(){return readJSON('tcc_city_drops',[])}
-function showCityDropEntry(){if($('cityDropEntry'))$('cityDropEntry').style.display='block'}
-function hideCityDropEntry(){if($('cityDropEntry'))$('cityDropEntry').style.display='none'}
-function addCityDrop(){const name=$('cityDropName')?.value.trim();if(!name){toast('Indica o nome do item.');return}const rows=cityDrops();rows.unshift({id:Date.now(),name,type:$('cityDropType').value,qty:Math.max(1,Number($('cityDropQty').value)||1),location:$('cityDropLocation').value.trim(),addedAt:new Date().toISOString(),collected:false});localStorage.setItem('tcc_city_drops',JSON.stringify(rows));$('cityDropName').value='';$('cityDropQty').value='1';$('cityDropLocation').value='';hideCityDropEntry();renderCityDrops();toast('Drop registado.')}
-function toggleCityDropCollected(id){const rows=cityDrops().map(x=>x.id===id?{...x,collected:!x.collected}:x);localStorage.setItem('tcc_city_drops',JSON.stringify(rows));renderCityDrops()}
-function deleteCityDrop(id){const rows=cityDrops().filter(x=>x.id!==id);localStorage.setItem('tcc_city_drops',JSON.stringify(rows));renderCityDrops()}
-function clearCollectedCityDrops(){const rows=cityDrops().filter(x=>!x.collected);localStorage.setItem('tcc_city_drops',JSON.stringify(rows));renderCityDrops();toast('Collected items removed from the list.')}
-function renderCityDrops(){const all=cityDrops(),f=$('cityDropFilter')?.value||'all',rows=all.filter(x=>(f==='all'||x.type===f)&&!x.collected);const types=['Drugs','Cans','Bottles','Medical','Other'];$('cityDropSummary').innerHTML=types.map(t=>`<div class="data-tile"><div class="data-label">${t}</div><div class="data-value">${all.filter(x=>x.type===t&&!x.collected).reduce((a,x)=>a+Number(x.qty||1),0)}</div></div>`).join('');$('cityDrops').innerHTML=rows.length?rows.map(x=>`<div class="item"><div class="row" style="justify-content:space-between;align-items:center"><strong>${esc(x.name)} ×${Number(x.qty)||1}</strong><button onclick="toggleCityDropCollected(${x.id})">✓ Collected</button></div><small>${esc(x.type)}${x.location?' · '+esc(x.location):''} · ${new Date(x.addedAt).toLocaleString('pt-PT')}</small><div class="toolbar"><button onclick="deleteCityDrop(${x.id})">Remove</button></div></div>`).join(''):'<div class="empty">Não há itens por recolher nesta categoria.</div>'}
-
+// City map: the player explicitly starts navigation to Torn's official map.
+function loadCityMapEmbed(){
+ const frame=$('cityMapFrame'),wrap=$('cityMapFrameWrap'),status=$('cityMapFrameStatus');
+ if(!frame||!wrap)return;
+ if(!frame.src||frame.src==='about:blank')frame.src='https://www.torn.com/city.php';
+ wrap.style.display='block';
+ if(status)status.textContent='Loading Torn City… If the map stays blank or asks you to sign in, open it directly in Torn. No background map requests are made by TCC.';
+}
 // Resource countdowns are calculated from the Torn bars/cooldowns payload.
 let resourceTimerInterval=null,resourceTimerBase=[];
 function asSeconds(v){if(v==null)return null;const n=Number(v);return Number.isFinite(n)?n:null}
@@ -1162,7 +1172,7 @@ async function downloadFullTornApiMap(){
  }
 }
 function loadExternalApis(){Object.entries(externalApis).forEach(([id,value])=>{if($(id))$(id).value=value||''});if(externalApis.customApiName&&externalApis.customApiUrl)$('customApiStatus').textContent='Guardado: '+externalApis.customApiName+' · '+externalApis.customApiUrl;const cfg=readJSON('tcc_external_apis',{});if(cfg.yataKey||cfg.weav3rKey){delete cfg.yataKey;delete cfg.weav3rKey;delete cfg.yataUrl;delete cfg.weav3rUrl;localStorage.setItem('tcc_external_apis',JSON.stringify(cfg));}}
-renderNotificationSettings();loadAlarmMonitorSettings();refreshTccLogs();renderWarSchedule();startWarReminderChecks();startLootAlarmChecks();renderLootAlarmSettings([]);initTravelCalc();renderCityDrops();startResourceTimerTicker();
+renderNotificationSettings();loadAlarmMonitorSettings();refreshTccLogs();renderWarSchedule();startWarReminderChecks();startLootAlarmChecks();renderLootAlarmSettings([]);initTravelCalc();startResourceTimerTicker();
 setEventRange(90);loadTornEvents();
 loadExternalApis();
 if(key){$('apiKey').value=key;connect()}else updateModuleStatus();if($('ffKey'))$('ffKey').value=externalApis.ffKey||'';if($('ffStatus'))$('ffStatus').textContent=externalApis.ffKey?'Key FFScouter guardada localmente.':'Sem key FFScouter configurada.';renderWatch();renderPlayers();renderTargets();
