@@ -552,14 +552,6 @@ function renderTravel(o){
  <div class="data-row"><span>Departure</span><strong>${esc(from)}</strong></div><div class="data-row"><span>Estimated Arrival</span><strong>${esc(to)}</strong></div></div>
  <details class="data-debug"><summary>View Technical Response (JSON)</summary><pre>${esc(JSON.stringify(o,null,2))}</pre></details>`;
 }
-// City map: the player explicitly starts navigation to Torn's official map.
-function loadCityMapEmbed(){
- const frame=$('cityMapFrame'),wrap=$('cityMapFrameWrap'),status=$('cityMapFrameStatus');
- if(!frame||!wrap)return;
- if(!frame.src||frame.src==='about:blank')frame.src='https://www.torn.com/city.php';
- wrap.style.display='block';
- if(status)status.textContent='Loading Torn City… If the map stays blank or asks you to sign in, open it directly in Torn. No background map requests are made by TCC.';
-}
 // Resource countdowns are calculated from the Torn bars/cooldowns payload.
 let resourceTimerInterval=null,resourceTimerBase=[];
 function asSeconds(v){if(v==null)return null;const n=Number(v);return Number.isFinite(n)?n:null}
