@@ -49,6 +49,12 @@ nav button{flex:1;min-width:65px;padding:8px 5px;border:0;background:transparent
 nav button.active{color:var(--accent);background:#263244;border-radius:10px}
 nav .ico{display:block;width:22px;height:22px;margin:0 auto 3px}
 .section{display:none}.section.active{display:block}
+.chain-watch-controls{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.chain-watch-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chain-toggle{min-width:0;padding:12px 8px;text-align:center;font-size:12px;line-height:1.25;white-space:normal}
+.chain-toggle.on{background:rgba(79,209,154,.16);border-color:var(--green);color:var(--green)}
+#chainWatchMaster{width:100%;font-size:14px}
+@media(max-width:360px){.chain-watch-options{grid-template-columns:1fr}.chain-toggle{padding:11px}}
 .pill{display:inline-block;padding:3px 8px;border-radius:99px;background:#243348;color:var(--blue);font-size:11px;font-weight:700}
 .ok{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--accent)}
 .list{display:flex;flex-direction:column;gap:8px}.item{padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
@@ -143,8 +149,18 @@ nav button .ico{flex:0 0 22px}
  <div class="card"><div class="inventory-controls"><select id="invCategory" onchange="renderInventory()" aria-label="Tipo de item"><option value="">All Types</option><option value="Drugs">💊 Drogas</option><option value="Boosters">🥤 Cans (Boosters)</option><option value="Alcohol">🍾 Bottles (Álcool)</option><option value="Candy">🍬 Doces</option><option value="Medical">🩹 Medical</option><option value="Primary">🔫 Primary</option><option value="Secondary">🔫 Secondary</option><option value="Melee">⚔️ Melee</option><option value="Defensive">🛡️ Defensive</option><option value="Temporary">🧨 Temporary</option><option value="Other">📦 Outros</option></select><input id="invFilter" placeholder="⌕  Searchr itens..." oninput="renderInventory()"></div><div id="inventoryData"><div class="empty">Carrega a lista completa de itens.</div></div></div>
 </section>
 <section id="chain" class="section">
- <div class="topline"><div><h1>Chains & Faction</h1><div class="muted">Chain Watcher e atividade da Subversive Alliance</div></div><button class="primary" onclick="loadFaction()">↻</button></div>
- <div class="grid"><div class="card wide"><h2>⛓ Chain Watcher</h2><div id="chainData" class="empty">A consultar estado da chain…</div><div class="row" style="align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px"><label for="chainAlertThreshold" style="margin:0;flex:1 1 190px">Alert before chain expires</label><select id="chainAlertThreshold" style="width:auto;min-width:145px;flex:0 1 160px" onchange="saveChainAlertThreshold(this.value)"><option value="120">2 min</option><option value="60">1 min</option><option value="30">30 sec</option></select></div><div class="tiny" id="chainAlertStatus" style="margin-top:5px">Notification alert is based on the selected time remaining.</div><div class="toolbar"><button class="primary" onclick="loadFaction()">↻ Refresh</button><button onclick="toggleChainAuto()" id="chainAutoBtn">Pause Auto-Refresh</button></div><div id="chainUpdated" class="tiny">Waiting for update.</div></div><div class="card wide"><h2>Faction</h2><div id="factionData" class="empty">Dados da faction.</div></div></div>
+ <div class="topline"><div><h1>Chains & Faction</h1><div class="muted">Chain Watcher e atividade da Subversive Alliance</div></div></div>
+ <div class="grid"><div class="card wide"><h2>⛓ Chain Watch</h2><div id="chainData" class="empty">A consultar estado da chain…</div>
+ <div class="chain-watch-controls">
+  <button type="button" id="chainWatchMaster" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatch()">Chain Watch: OFF</button>
+  <div class="chain-watch-options">
+   <button type="button" id="chainWatch30" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatchInterval(30)">30 seconds: OFF</button>
+   <button type="button" id="chainWatch60" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatchInterval(60)">60 seconds: OFF</button>
+   <button type="button" id="chainWatch120" class="chain-toggle" aria-pressed="false" onclick="toggleChainWatchInterval(120)">120 seconds: OFF</button>
+  </div>
+ </div>
+ <div class="tiny" id="chainWatchStatus" style="margin-top:9px">Enable Chain Watch and choose the alert times.</div>
+ <div id="chainUpdated" class="tiny">Waiting for update.</div></div><div class="card wide"><h2>Faction</h2><div id="factionData" class="empty">Dados da faction.</div></div></div>
  <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Attack Logs</h2><button class="primary" onclick="loadFactionAttacks()">↻ Carregar</button></div>
  <div class="grid" style="margin-top:8px"><div><label>Period</label><select id="attackPeriod" onchange="loadFactionAttacks()"><option value="1">24 hours</option><option value="3">3 days</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></div><div><label>Result</label><select id="attackResultFilter" onchange="renderFactionAttacks()"><option value="">All</option><option value="attacked">Attacked</option><option value="mugged">Mugged</option><option value="hospitalized">Hospitalized</option><option value="lost">Lost</option><option value="assist">Assist</option></select></div></div>
  <label>Search attacker or defender</label><input id="attackSearch" placeholder="Name ou Player ID" oninput="renderFactionAttacks()"><div class="data-panel" id="attackSummary"></div><div id="factionAttacks" class="list"><div class="empty">Load attacks to view history.</div></div></div>
@@ -860,18 +876,40 @@ function renderInventory(){
  $('inventoryData').innerHTML=summary+status+(cards?`<div class="inv-list">${cards}</div>`:'<div class="empty">No items found for this filter.</div>')+`<details class="data-debug"><summary>Diagnostics (API responses)</summary><div class="tiny">Se os números não coincidirem, abre aqui e envia-me o conteúdo para ajustar ao formato exato.</div><pre>INVENTORY\n${esc(JSON.stringify(cache.inventoryRaw,null,2))}\n\nBAZAAR\n${esc(JSON.stringify(cache.bazaar,null,2))}</pre></details>`;
 }
 
-let factionChainTimer=null,factionChainAuto=true,factionAttackRows=[],factionInfoLoadedAt=0,completedChainsLoadedAt=0,chainAlertTimer=null;
-let chainAlertThreshold=Number(localStorage.getItem('tcc_chain_alert_threshold')||120);
-if(![120,60,30].includes(chainAlertThreshold))chainAlertThreshold=120;
-const chainAlertSelect=$('chainAlertThreshold');if(chainAlertSelect)chainAlertSelect.value=String(chainAlertThreshold);
-function saveChainAlertThreshold(value){chainAlertThreshold=[120,60,30].includes(Number(value))?Number(value):120;localStorage.setItem('tcc_chain_alert_threshold',String(chainAlertThreshold));const el=$('chainAlertStatus');if(el)el.textContent='Alert set for '+(chainAlertThreshold===120?'2 minutes':chainAlertThreshold===60?'1 minute':'30 seconds')+' before the chain expires.';checkChainExpiryAlert()}
-function checkChainExpiryAlert(){const deadline=window.tccChainDeadline;if(!deadline)return;const remaining=Math.ceil((deadline-Date.now())/1000);if(remaining<=chainAlertThreshold&&remaining>0){const id=String(window.tccChainId||'unknown'),key='tcc_chain_alert_fired_'+id;if(localStorage.getItem(key)!=='1'){localStorage.setItem(key,'1');sendTccNotice('chain_end','Chain ending soon','Only '+(remaining>=60?Math.ceil(remaining/60)+' minute(s)':remaining+' seconds')+' remaining. Keep the chain alive!');const el=$('chainAlertStatus');if(el)el.textContent='Alert sent for this chain.'}}}
+let factionChainTimer=null,factionAttackRows=[],factionInfoLoadedAt=0,completedChainsLoadedAt=0,chainAlertTimer=null,chainWatchBusy=false;
+let chainWatchEnabled=localStorage.getItem('tcc_chain_watch_enabled')==='1';
+let chainWatchIntervals=JSON.parse(localStorage.getItem('tcc_chain_watch_intervals')||'{"30":true,"60":false,"120":false}');
+[30,60,120].forEach(v=>{chainWatchIntervals[String(v)]=!!chainWatchIntervals[String(v)]});
+function renderChainWatchControls(){
+ const master=$('chainWatchMaster');if(master){master.textContent='Chain Watch: '+(chainWatchEnabled?'ON':'OFF');master.classList.toggle('on',chainWatchEnabled);master.setAttribute('aria-pressed',String(chainWatchEnabled))}
+ [30,60,120].forEach(v=>{const b=$('chainWatch'+v);if(!b)return;const on=!!chainWatchIntervals[String(v)];b.textContent=v+' seconds: '+(on?'ON':'OFF');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
+ const status=$('chainWatchStatus');if(status){const active=[30,60,120].filter(v=>chainWatchIntervals[String(v)]).map(v=>v+'s');status.textContent=!chainWatchEnabled?'Chain Watch is OFF.':active.length?'API check and alert at '+active.join(', ')+' before the chain expires.':'Chain Watch is ON, but no alert times are enabled.'}
+}
+function toggleChainWatch(){chainWatchEnabled=!chainWatchEnabled;localStorage.setItem('tcc_chain_watch_enabled',chainWatchEnabled?'1':'0');renderChainWatchControls();if(chainWatchEnabled&&$('chain')?.classList.contains('active'))loadFaction()}
+function toggleChainWatchInterval(seconds){const k=String(seconds);chainWatchIntervals[k]=!chainWatchIntervals[k];localStorage.setItem('tcc_chain_watch_intervals',JSON.stringify(chainWatchIntervals));renderChainWatchControls();if(chainWatchEnabled&&$('chain')?.classList.contains('active'))checkChainWatchThresholds()}
+renderChainWatchControls();
+function checkChainWatchThresholds(){
+ if(!chainWatchEnabled||!window.tccChainDeadline||chainWatchBusy)return;
+ const remaining=Math.ceil((window.tccChainDeadline-Date.now())/1000),chainId=String(window.tccChainId||'unknown');
+ [120,60,30].forEach(seconds=>{
+  if(!chainWatchIntervals[String(seconds)]||remaining>seconds||remaining<=0)return;
+  const key='tcc_chain_watch_fired_'+chainId+'_'+seconds;
+  if(localStorage.getItem(key)==='1')return;
+  localStorage.setItem(key,'1');
+  sendTccNotice('chain_end','Chain Watch: '+seconds+' seconds','The chain has '+seconds+' seconds remaining. Chain data is being refreshed.');
+  refreshChainFromApi();
+ });
+}
+async function refreshChainFromApi(){
+ if(chainWatchBusy||!key)return;chainWatchBusy=true;
+ try{const ch=await safe('/faction/chain');if(!ch._error){cache.chain=ch;renderChainWatch(ch);$('chainUpdated').textContent='Chain API updated: '+new Date().toLocaleTimeString('pt-PT')}else $('chainUpdated').textContent='Chain API error: '+ch._error}
+ finally{chainWatchBusy=false}
+}
 function chainPayload(d){return d?.chain??d?.faction?.chain??null}
 function chainClock(sec){let n=Math.max(0,Math.floor(Number(sec)||0));const h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=n%60;return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
-function renderChainWatch(d){const x=chainPayload(d);if(!x){$('chainData').innerHTML='<div class="empty">There is no active chain right now.</div>';return}const cur=Number(x.current)||0,max=Number(x.max)||0,timeout=Number(x.timeout)||0,pct=max?Math.min(100,cur/max*100):0;$('chainData').innerHTML='<div class="data-panel"><div class="data-tile"><div class="data-label">Hits</div><div class="data-value">'+cur.toLocaleString('pt-PT')+(max?' / '+max.toLocaleString('pt-PT'):'')+'</div></div><div class="data-tile"><div class="data-label">Time Remaining</div><div class="data-value" id="chainCountdown">'+chainClock(timeout)+'</div></div><div class="data-tile"><div class="data-label">Multiplicador</div><div class="data-value">'+(x.modifier!=null?Number(x.modifier).toFixed(2)+'x':'—')+'</div></div><div class="data-tile"><div class="data-label">Chain ID</div><div class="data-value">'+esc(x.id??'—')+'</div></div></div><div style="height:12px;background:#26364a;border-radius:99px;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+pct+'%;background:var(--green)"></div></div><div class="tiny">'+pct.toFixed(1)+'% do máximo · '+(x.start?('Home: '+new Date(x.start*1000).toLocaleString('pt-PT')):'')+'</div>';window.tccChainDeadline=Date.now()+timeout*1000;window.tccChainId=x.id??'active';updateChainCountdown();const threshold=$('chainAlertThreshold');if(threshold)threshold.value=String(chainAlertThreshold);const status=$('chainAlertStatus');if(status)status.textContent='Alert set for '+(chainAlertThreshold===120?'2 minutes':chainAlertThreshold===60?'1 minute':'30 seconds')+' before the chain expires.';if(!chainAlertTimer)chainAlertTimer=setInterval(checkChainExpiryAlert,1000)}
+function renderChainWatch(d){const x=chainPayload(d);if(!x){$('chainData').innerHTML='<div class="empty">There is no active chain right now.</div>';return}const cur=Number(x.current)||0,max=Number(x.max)||0,timeout=Number(x.timeout)||0,pct=max?Math.min(100,cur/max*100):0;$('chainData').innerHTML='<div class="data-panel"><div class="data-tile"><div class="data-label">Hits</div><div class="data-value">'+cur.toLocaleString('pt-PT')+(max?' / '+max.toLocaleString('pt-PT'):'')+'</div></div><div class="data-tile"><div class="data-label">Time Remaining</div><div class="data-value" id="chainCountdown">'+chainClock(timeout)+'</div></div><div class="data-tile"><div class="data-label">Multiplicador</div><div class="data-value">'+(x.modifier!=null?Number(x.modifier).toFixed(2)+'x':'—')+'</div></div><div class="data-tile"><div class="data-label">Chain ID</div><div class="data-value">'+esc(x.id??'—')+'</div></div></div><div style="height:12px;background:#26364a;border-radius:99px;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+pct+'%;background:var(--green)"></div></div><div class="tiny">'+pct.toFixed(1)+'% do máximo · '+(x.start?('Home: '+new Date(x.start*1000).toLocaleString('pt-PT')):'')+'</div>';window.tccChainDeadline=Date.now()+timeout*1000;window.tccChainId=x.id??'active';updateChainCountdown();if(!chainAlertTimer)chainAlertTimer=setInterval(()=>{updateChainCountdown();checkChainWatchThresholds()},250)}
 function updateChainCountdown(){const el=$('chainCountdown');if(el&&window.tccChainDeadline)el.textContent=chainClock(Math.max(0,Math.ceil((window.tccChainDeadline-Date.now())/1000)))}
-function toggleChainAuto(){factionChainAuto=!factionChainAuto;$('chainAutoBtn').textContent=factionChainAuto?'Pause Auto-Refresh':'Resume Auto-Refresh';if(factionChainAuto)loadFaction()}
-async function loadFaction(){if(!key){$('factionData').textContent='Set up your API key first.';$('chainData').textContent='Set up your API key first.';return}const now=Date.now();const [f,ch]=await Promise.all([(!cache.faction||now-factionInfoLoadedAt>300000)?safe('/faction/basic'):Promise.resolve(cache.faction),safe('/faction/chain')]);if(!f._error){cache.faction=f;factionInfoLoadedAt=now}$('factionData').innerHTML=f._error?'<span class="bad">'+esc(f._error)+'</span>':renderObject(f);cache.chain=ch;if(ch._error)$('chainData').innerHTML='<span class="bad">'+esc(ch._error)+'</span>';else renderChainWatch(ch);$('chainUpdated').textContent='Atualizado: '+new Date().toLocaleTimeString('pt-PT');if(!factionChainTimer)factionChainTimer=setInterval(()=>{updateChainCountdown();if(factionChainAuto&&!document.hidden&&$('chain')?.classList.contains('active'))loadFaction()},30000);if(now-completedChainsLoadedAt>600000)loadCompletedChains()}
+async function loadFaction(){if(!key){$('factionData').textContent='Set up your API key first.';$('chainData').textContent='Set up your API key first.';return}const now=Date.now();const [f,ch]=await Promise.all([(!cache.faction||now-factionInfoLoadedAt>300000)?safe('/faction/basic'):Promise.resolve(cache.faction),safe('/faction/chain')]);if(!f._error){cache.faction=f;factionInfoLoadedAt=now}$('factionData').innerHTML=f._error?'<span class="bad">'+esc(f._error)+'</span>':renderObject(f);cache.chain=ch;if(ch._error)$('chainData').innerHTML='<span class="bad">'+esc(ch._error)+'</span>';else renderChainWatch(ch);$('chainUpdated').textContent='Atualizado: '+new Date().toLocaleTimeString('pt-PT');if(!chainAlertTimer)chainAlertTimer=setInterval(()=>{updateChainCountdown();checkChainWatchThresholds()},250);if(now-completedChainsLoadedAt>600000)loadCompletedChains()}
 function factionAttacksFrom(d){return Array.isArray(d?.attacks)?d.attacks:Array.isArray(d?.data?.attacks)?d.data.attacks:[]}
 function attackDate(ts){return Number(ts)>0?new Date(Number(ts)*1000).toLocaleString('pt-PT'):'—'}
 function attackName(p){return p?.name||('Player '+(p?.id??'?'))}
