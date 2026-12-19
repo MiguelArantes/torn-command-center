@@ -1,4 +1,4 @@
-const CACHE_NAME = "torn-command-center-v13";
+const CACHE_NAME = "torn-command-center-v14";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/tcc-192.png"];
 
 self.addEventListener("message", event => {
