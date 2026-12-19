@@ -1,5 +1,8 @@
-const CACHE_NAME = "torn-command-center-v15";
+const CACHE_NAME = "torn-command-center-v16";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/tcc-192.png"];
+const BG_DB = "tcc-background-v1";
+const BG_TAG = "tcc-alert-check";
+const TORN_API = "https://api.torn.com/v2";
 
 self.addEventListener("message", event => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
@@ -21,4 +24,119 @@ self.addEventListener("fetch", event => {
     }
     return response;
   }).catch(()=>caches.match(event.request).then(cached=>cached||caches.match("./index.html"))));
+});
+
+function openBgDb() {
+  return new Promise((resolve,reject) => {
+    const req=indexedDB.open(BG_DB,1);
+    req.onupgradeneeded=()=>req.result.createObjectStore("state");
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function bgGet(key) {
+  const db=await openBgDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction("state","readonly"),req=tx.objectStore("state").get(key);
+    req.onsuccess=()=>{db.close();resolve(req.result)};
+    req.onerror=()=>{db.close();reject(req.error)};
+  });
+}
+async function bgSet(key,value) {
+  const db=await openBgDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction("state","readwrite");
+    tx.objectStore("state").put(value,key);
+    tx.oncomplete=()=>{db.close();resolve()};
+    tx.onerror=()=>{db.close();reject(tx.error)};
+  });
+}
+async function torn(path,key) {
+  const response=await fetch(TORN_API+path,{headers:{Authorization:"ApiKey "+key,Accept:"application/json"},cache:"no-store"});
+  const data=await response.json();
+  if(!response.ok || data.error) throw new Error(data.error?.error||data.error?.message||("Torn API HTTP "+response.status));
+  return data;
+}
+function num(v) {
+  if(v && typeof v==="object") return Number(v.remaining??v.current??v.value);
+  return Number(v);
+}
+async function notify(id,title,body,prefs) {
+  if(prefs && prefs[id]===false) return;
+  await self.registration.showNotification(title,{body,tag:"tcc-"+id,renotify:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}});
+}
+async function backgroundCheck() {
+  const cfg=await bgGet("config");
+  if(!cfg || !cfg.key || cfg.monitor?.enabled===false) return;
+  if(typeof navigator!=="undefined" && navigator.onLine===false) return;
+  const prefs=cfg.notifications||{},monitor=cfg.monitor||{},states=(await bgGet("alarm-states"))||{};
+  const jobs=await Promise.allSettled([torn("/user/bars",cfg.key),torn("/user/cooldowns",cfg.key),torn("/user/money",cfg.key)]);
+  const [barsResult,cooldownsResult,moneyResult]=jobs;
+  if(barsResult.status==="fulfilled") {
+    const raw=barsResult.value, bars=raw.bars||raw;
+    for(const k of ["energy","nerve","happy"]) {
+      const b=bars[k]; if(!b) continue;
+      const cur=num(b.current),max=num(b.maximum);
+      if(Number.isFinite(cur)&&Number.isFinite(max)&&max>0) {
+        const active=cur>=max,sk="bar_"+k,prior=states[sk];
+        if(active&&prior!==true&&prior!==undefined) await notify(k+"_full",({energy:"Energia",nerve:"Nerve",happy:"Happy"})[k]+" cheio", "Recurso completo: "+cur+"/"+max+".",prefs);
+        states[sk]=active;
+      }
+    }
+    const life=bars.life;
+    if(life) {
+      const cur=num(life.current),max=num(life.maximum),threshold=max*Number(monitor.lifeThreshold??100)/100;
+      if(Number.isFinite(cur)&&Number.isFinite(max)&&max>0) {
+        const active=cur<threshold,prior=states.life_below_threshold;
+        if(active&&prior!==true) await notify("life_low","Vida abaixo do limite","Vida: "+cur+"/"+max+".",prefs);
+        states.life_below_threshold=active;
+      }
+    }
+  }
+  if(cooldownsResult.status==="fulfilled") {
+    const raw=cooldownsResult.value, cd=raw.cooldowns||raw;
+    for(const k of ["drug","medical","booster"]) {
+      if(cd[k]===undefined||cd[k]===null) continue;
+      const sec=num(cd[k]); if(!Number.isFinite(sec)) continue;
+      if(k==="booster") {
+        const threshold=Math.max(0,Number(monitor.boosterThresholdHours??24))*3600;
+        const active=threshold>0&&sec>0&&sec<=threshold,prior=states.booster_below_threshold;
+        if(active&&prior!==true) await notify("booster_soon","Cooldown de Booster abaixo do limite","Faltam aproximadamente "+Math.ceil(sec/3600)+" h.",prefs);
+        states.booster_below_threshold=active;
+      }
+      const active=sec<=0,sk="cd_"+k,prior=states[sk];
+      if(active&&prior===false) await notify("cooldown_done",({drug:"Drug",medical:"Medical",booster:"Booster"})[k]+" cooldown terminado","Já podes voltar a usar este recurso.",prefs);
+      states[sk]=active;
+    }
+  }
+  if(moneyResult.status==="fulfilled") {
+    const raw=moneyResult.value,m=raw.money||raw,cash=num(m.wallet??m.money_onhand??m.cash_onhand??m.onhand);
+    if(Number.isFinite(cash)) {
+      const previous=await bgGet("cash-last");
+      if(previous!==undefined&&cash-Number(previous)>=Math.max(1,Number(monitor.cashIncreaseThreshold)||100000))
+        await notify("cash_increase","Cash on Hand aumentou","Aumentou $"+(cash-Number(previous)).toLocaleString("en-US")+". Saldo: $"+cash.toLocaleString("en-US")+".",prefs);
+      await bgSet("cash-last",cash);
+    }
+  }
+  if(cfg.war?.start) {
+    const start=new Date(cfg.war.start).getTime(),now=Date.now(),left=start-now;
+    if(Number.isFinite(start)&&left>=-5*60*1000) {
+      const fired=(await bgGet("war-fired"))||{};
+      const alerts=[["war_48h",48*3600000,"Guerra daqui a 48 horas","Está na altura de preparar o stack de energia."],["war_6h",6*3600000,"Guerra daqui a 6 horas","Última preparação do stack de energia."],["war_1h",3600000,"Guerra daqui a 1 hora","A guerra está quase a começar."],["war_start",0,"A guerra começou!","É hora de entrar em ação."]];
+      for(const [id,ms,title,body] of alerts) if(left<=ms&&!fired[id]&&left>=-5*60*1000) {await notify(id,title,body,prefs);fired[id]=true;}
+      await bgSet("war-fired",fired);
+    }
+  }
+  await bgSet("alarm-states",states);
+  await bgSet("background-last-run",{at:Date.now(),errors:jobs.filter(x=>x.status==="rejected").map(x=>x.reason?.message||"Erro API")});
+}
+self.addEventListener("periodicsync", event => {
+  if(event.tag===BG_TAG) event.waitUntil(backgroundCheck());
+});
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{
+    for(const client of list) if("focus" in client) return client.focus();
+    if(clients.openWindow) return clients.openWindow("./");
+  }));
 });
