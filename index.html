@@ -379,12 +379,6 @@ nav button .ico{flex:0 0 22px}
  </div>
  <div class="card" style="margin-top:12px"><h2>Module Status</h2><div id="moduleStatus" class="list"></div></div>
  <div class="card" style="margin-top:12px"><h2>Export Local Data</h2><p class="muted">Export watchlists and preferences for backup. The API key is not included.</p><button onclick="exportData()">Export JSON Backup</button><label>Import Backup</label><input type="file" id="importFile" accept="application/json" onchange="importData(event)"></div>
- <div class="card" style="margin-top:12px">
-  <h2>🧭 Full Torn API Map</h2>
-  <p class="muted">Download the complete official Torn API v2 specification: every API section, endpoint, parameter, permission requirement, response schema, model and relationship. This is the full API map, not a Racing-only export. No API key is sent or included.</p>
-  <button class="primary" type="button" onclick="downloadFullTornApiMap()">↓ Download Complete Torn API Map</button>
-  <div id="tornApiMapStatus" class="tiny" style="margin-top:8px">Source: official Torn OpenAPI specification. The downloaded JSON contains the full specification.</div>
- </div>
  <div class="card" style="margin-top:12px"><h2>Important Limitations</h2><ul class="muted"><li>A PWA cannot guarantee continuous checks when fully closed.</li><li>While TCC is open, alerts are checked every 30 seconds. When the app is closed, Android/Chrome controls Periodic Background Sync and does not guarantee execution every 900 seconds.</li><li>Some sections require specific API key permissions.</li><li>External data may be cached and subject to rate limits.</li></ul></div>
 </section>
 </main>
@@ -1150,28 +1144,7 @@ async function loadRacingCars(){const box=$('racingCarsList');box.innerHTML='<di
 async function loadRacingTracks(){if(!racingData.tracks.length){const d=await safe('/racing/tracks');racingData.tracks=racingRows(d,'tracks')}const box=$('racingTracksList');box.innerHTML=racingData.tracks.length?racingData.tracks.map(x=>'<div class="item"><strong>'+esc(x.title||('Track #'+x.id))+'</strong><small>'+esc(x.description||'')+'</small><small>Track ID: '+esc(x.id)+'</small></div>').join(''):'<div class="empty">No tracks available.</div>';const sel=$('racingTrackSelect');if(sel){const old=sel.value;sel.innerHTML=racingData.tracks.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title||('Track #'+x.id))+'</option>').join('');if(old)sel.value=old;if(racingData.tracks.length)loadRacingRecords()}}
 async function loadRacingRecords(){const id=$('racingTrackSelect')?.value;if(!id)return;const d=await safe('/racing/'+encodeURIComponent(id)+'/records',{cat:$('racingRecordClass').value}),rows=racingRows(d,'records');$('racingRecordsList').innerHTML=d._error?'<div class="notice">'+esc(d._error)+'</div>':rows.length?rows.map((x,i)=>'<div class="item"><strong>#'+(i+1)+' · '+esc(x.driver_name)+'</strong><small>'+esc(x.car_item_name)+' · '+Number(x.lap_time).toFixed(3)+'s · Driver ID '+esc(x.driver_id)+'</small></div>').join(''):'<div class="empty">No records for this track and class.</div>'}
 async function loadRaceDetails(id){const box=$('raceDetails_'+id);if(!box)return;box.innerHTML='Loading official race results…';const d=await safe('/racing/'+encodeURIComponent(id)+'/race');if(d._error){box.innerHTML='<span class="bad">'+esc(d._error)+'</span>';return}const r=d.race||{},t=racingTrack(r.track_id),rs=(r.results||[]).slice().sort((a,b)=>(a.position??999)-(b.position??999));box.innerHTML='<div class="data-group"><div class="data-row"><span>Track</span><strong>'+esc(t?.title||('Track #'+r.track_id))+'</strong></div><div class="data-row"><span>Status</span><strong>'+esc(racingStatusLabel(r.status))+'</strong></div><div class="data-row"><span>Schedule</span><strong>'+esc(racingTime(r.schedule?.start))+' → '+esc(racingTime(r.schedule?.end))+'</strong></div><div class="data-row"><span>Participants</span><strong>'+esc(r.participants?.current??rs.length)+'</strong></div></div><strong style="display:block;margin-top:8px">Final results</strong>'+(rs.length?rs.map(x=>'<div class="data-row"><span>'+(x.position!=null?'#'+x.position:'—')+' · '+esc(x.car_item_name)+' · '+esc(x.car_class)+'</span><strong>'+esc(x.race_time!=null?Number(x.race_time).toFixed(3)+'s':(x.has_crashed?'Crashed':'—'))+'</strong></div>').join(''):'<div class="empty">Results are not available yet.</div>')}
-async function downloadFullTornApiMap(){
- const status=$('tornApiMapStatus');
- const specUrl='https://www.torn.com/swagger/openapi.json';
- status.textContent='Downloading the official Torn OpenAPI specification…';
- try{
-  const response=await fetch(specUrl,{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
-  if(!response.ok)throw Error('Official specification returned HTTP '+response.status);
-  const spec=await response.json();
-  if(!spec||!spec.paths||!spec.components)throw Error('The response is not a complete OpenAPI specification.');
-  const paths=Object.entries(spec.paths);
-  const endpoints=paths.flatMap(([path,methods])=>Object.entries(methods||{}).filter(([method,op])=>['get','post','put','patch','delete'].includes(method.toLowerCase())&&op&&typeof op==='object').map(([method,op])=>({section:(op.tags||['Other'])[0],method:method.toUpperCase(),path,operationId:op.operationId||null,summary:op.summary||'',description:op.description||'',parameters:op.parameters||[],requestBody:op.requestBody||null,responses:op.responses||{},security:op.security||spec.security||[],stability:op['x-stability']||null})));
-  const bundle={generatedAt:new Date().toISOString(),source:specUrl,description:'Complete official Torn API OpenAPI specification, plus a searchable endpoint index. No API key or account data is included.',openapiVersion:spec.openapi,specificationVersion:spec.info?.version||null,summary:{sections:[...new Set(endpoints.map(x=>x.section))].sort(),endpointCount:endpoints.length,schemaCount:Object.keys(spec.components.schemas||{}).length,parameterDefinitions:Object.keys(spec.components.parameters||{}).length},endpoints,openapi:spec};
-  const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'});
-  const objectUrl=URL.createObjectURL(blob),link=document.createElement('a');
-  link.href=objectUrl;link.download='torn-full-api-map-v'+(spec.info?.version||'current')+'.json';
-  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);
-  status.textContent='Downloaded '+endpoints.length+' endpoints across '+bundle.summary.sections.length+' sections, with '+bundle.summary.schemaCount+' response/data schemas. Specification version '+(spec.info?.version||'unknown')+'.';
- }catch(error){
-  status.textContent='Could not download automatically: '+error.message+' Opening the official specification instead…';
-  window.open(specUrl,'_blank','noopener');
- }
-}
+
 function loadExternalApis(){Object.entries(externalApis).forEach(([id,value])=>{if($(id))$(id).value=value||''});if(externalApis.customApiName&&externalApis.customApiUrl)$('customApiStatus').textContent='Guardado: '+externalApis.customApiName+' · '+externalApis.customApiUrl;const cfg=readJSON('tcc_external_apis',{});if(cfg.yataKey||cfg.weav3rKey){delete cfg.yataKey;delete cfg.weav3rKey;delete cfg.yataUrl;delete cfg.weav3rUrl;localStorage.setItem('tcc_external_apis',JSON.stringify(cfg));}}
 renderNotificationSettings();loadAlarmMonitorSettings();refreshTccLogs();renderWarSchedule();startWarReminderChecks();startLootAlarmChecks();renderLootAlarmSettings([]);initTravelCalc();startResourceTimerTicker();
 setEventRange(90);loadTornEvents();
