@@ -590,7 +590,7 @@ async function refreshAll(force=true){if(!key){showTab('technical');toast('Set u
  if(!c._error){cache.cooldowns=c;$('status').innerHTML=renderCooldowns(c)}else $('status').innerHTML='<span class="bad">'+esc(c._error)+'</span>';if(!b._error)buildResourceTimers();else $('status').innerHTML='<span class="bad">'+esc(c._error)+'</span>';
  // Travel is loaded only when its tab is opened.
  evaluateResourceAlerts();startAlarmMonitor();
- const errors=[p,b,c,t].filter(x=>x._error).map(x=>x._error);$('alerts').innerHTML=errors.length?errors.map(x=>'<div class="item bad">'+esc(x)+'</div>').join(''):'<div class="item"><strong>Connection Active</strong><small>Main data updated. Other modules load when you open them.</small></div>';updateModuleStatus();}
+ const errors=[p,b,c].filter(x=>x._error).map(x=>x._error);$('alerts').innerHTML=errors.length?errors.map(x=>'<div class="item bad">'+esc(x)+'</div>').join(''):'<div class="item"><strong>Connection Active</strong><small>Main data updated. Other modules load when you open them.</small></div>';updateModuleStatus();}
 async function loadCity(){if(!key){$('cityData').innerHTML='<div class="empty">Set up your API key first.</div>';return}$('cityData').innerHTML='<div class="empty">Loading stock…</div>';const d=await safe('/torn/cityshops');if(d._error){$('cityData').innerHTML='<div class="bad">'+esc(d._error)+'</div>';return}cache.city=d;renderCity();toast('City shops updated.');}
 function getCityShops(){
  const raw=cache.city?.cityshops||cache.city?.data?.cityshops;
