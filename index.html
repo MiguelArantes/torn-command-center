@@ -427,7 +427,7 @@ nav button .ico{flex:0 0 22px}
 'use strict';
 const API='https://api.torn.com/v2';
 let key=localStorage.getItem('tcc_api_key')||'';
-let cache={stocks:null,userStocks:null,stockForecasts:{},inventory:[],inventoryRaw:null,bazaar:null,itemmarket:null,publicBazaar:{},marketLoading:{},marketErrors:{},itemCatalog:null,chain:null,faction:null,travel:null,travelStocks:null,travelStockRows:[],bars:null,profile:null,money:null};
+let cache={stocks:null,userStocks:null,stockForecasts:{},stockHistoryRaw:{},inventory:[],inventoryRaw:null,bazaar:null,itemmarket:null,publicBazaar:{},marketLoading:{},marketErrors:{},itemCatalog:null,chain:null,faction:null,travel:null,travelStocks:null,travelStockRows:[],bars:null,profile:null,money:null};
 let keyRejected=false;
 const readJSON=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(k)||'')}catch{return fallback}};
 let local={watchlist:readJSON('tcc_watchlist',[]),targets:readJSON('tcc_targets',[])};
@@ -673,6 +673,7 @@ async function loadStocks(){
   while(next<list.length){
    const st=list[next++];
    const d=await safe('/torn/'+encodeURIComponent(st.id)+'/stocks',{cat:'year'});
+   cache.stockHistoryRaw[String(st.id)]=d;
    if(!d._error){
     const detail=d.stocks||d.data?.stocks||d;
     cache.stockForecasts[String(st.id)]=estimateStockYear(detail);
@@ -776,6 +777,16 @@ function estimateStockYear(stock){
  }).join('');
  return '<div class="table-scroll stock-forecast-scroll" style="margin-top:9px"><table class="market-table stock-forecast-table"><thead><tr><th>Day</th><th>Prediction</th><th>Forecast</th><th>Direction</th><th>Confidence</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
+function downloadStockHistory(stockId){
+ const raw=cache.stockHistoryRaw?.[String(stockId)];
+ if(!raw){toast('Ainda não há resposta de histórico para esta ação.');return}
+ const stock=(cache.stocks||[]).find(x=>String(x.id)===String(stockId));
+ const payload={downloadedAt:new Date().toISOString(),stock:stock||{id:stockId},request:{endpoint:'/torn/'+stockId+'/stocks',category:'year'},apiResponse:raw,forecast:cache.stockForecasts?.[String(stockId)]||null};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='torn-stock-'+stockId+'-year-history.json';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function renderStocks(){
  const all=Array.isArray(cache.stocks)?cache.stocks:[],q=($('stocksFilter')?.value||'').trim().toLowerCase();
  const horizon=$('stocksDaysFilter')?.value||'7',direction=$('stocksDirectionFilter')?.value||'all',confidence=$('stocksConfidenceFilter')?.value||'all',sort=$('stocksSort')?.value||'name';
@@ -799,7 +810,7 @@ function renderStocks(){
  });
  $('stocksData').innerHTML=rows.length?rows.map((st,index)=>{
   const price=Number(st.market?.price),forecast=cache.stockForecasts?.[String(st.id)];
-  return '<div class="item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0;flex:1"><strong>'+esc(st.name||'Stock #'+st.id)+'</strong><small>'+esc(st.acronym||'')+' · ID '+esc(st.id)+'</small></div><div style="text-align:right;white-space:nowrap"><strong>'+(Number.isFinite(price)?money(price):'—')+'</strong><small>Current price</small></div></div>'+renderStockForecast(forecast,horizon,price)+'</div>';
+  return '<div class="item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0;flex:1"><strong>'+esc(st.name||'Stock #'+st.id)+'</strong><small>'+esc(st.acronym||'')+' · ID '+esc(st.id)+'</small></div><div style="text-align:right;white-space:nowrap"><strong>'+(Number.isFinite(price)?money(price):'—')+'</strong><small>Current price</small></div></div>'+(index===0?'<div style="margin:8px 0"><button type="button" onclick="downloadStockHistory(\''+esc(st.id)+'\')">⬇ Download raw history (JSON)</button></div>':'')+renderStockForecast(forecast,horizon,price)+'</div>';
  }).join(''):'<div class="empty">'+(all.length?'No stocks match these filters.':'No stock data available.')+'</div>';
 }
 
