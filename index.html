@@ -731,17 +731,15 @@ function estimateStockYear(stock){
   const forecasts={};
   horizons.forEach(days=>{
    let absolutePercentageError=0,pairs=0;
-   const horizonSeconds=days*86400,windowSeconds=days*7*86400;
-   // The evaluation window contains the last 7 x horizon calendar days.
-   // Both the target day and the 7-day momentum reference must exist exactly.
-   const lastOriginTime=points[points.length-1].t-horizonSeconds;
-   const firstOriginTime=lastOriginTime-windowSeconds;
-   for(let i=1;i<points.length-1;i++){
-    const origin=points[i];
-    if(origin.t<firstOriginTime||origin.t>lastOriginTime)continue;
-    const j=dayIndex.get(origin.t+horizonSeconds);
-    if(j===undefined||j<=i)continue;
-    const momentum=momentumAt(i);
+   const horizonSeconds=days*86400;
+   // Evaluate exactly seven forecasts per horizon. Origins are spaced
+   // by the horizon; each forecast is checked on its exact target day.
+   for(let step=7;step>=1;step--){
+    const originTime=latestTime-step*horizonSeconds;
+    const targetTime=originTime+horizonSeconds;
+    const i=dayIndex.get(originTime),j=dayIndex.get(targetTime);
+    if(i===undefined||j===undefined||j<=i)continue;
+    const origin=points[i],momentum=momentumAt(i);
     if(!momentum)continue;
     const predicted=origin.p*Math.pow(momentum,days),actual=points[j].p;
     if(!Number.isFinite(predicted)||predicted<=0||!Number.isFinite(actual)||actual<=0)continue;
@@ -761,7 +759,7 @@ function estimateStockYear(stock){
    const direction=Math.abs(raw)<(days<=2?0.25:0.45)?'sideways':raw>0?'up':'down';
    forecasts[days]={direction,confidence,estimated:Math.max(-30,Math.min(30,raw)),days,errorPct,accuracy,pairs,points:points.length,backtestWindowDays:days*7};
   });
-  return {...forecasts[7],forecasts,points:points.length,observations:observations.length,reason:'Daily median prices from 1-year Torn API history; EMA(7) + 7-day momentum. Backtesting uses exact daily median dates, compares predicted price with actual price, and evaluates the trailing 7x-horizon calendar window.'};
+  return {...forecasts[7],forecasts,points:points.length,observations:observations.length,reason:'Daily median prices from 1-year Torn API history; EMA(7) + 7-day momentum. Backtesting uses exact daily median dates, compares predicted price with actual price, and evaluates exactly seven forecasts per horizon, spaced by that horizon.'};
  }
  function renderStockForecast(f,horizon='7',currentPrice=null){
  if(!f)return '<small class="muted">Forecast: calculating…</small>';
