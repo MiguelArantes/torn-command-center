@@ -1,6 +1,7 @@
 'use strict';
-async function loadOwnBazaarData(){
- const v2=await safe('/user/bazaar',{cat:'All',limit:100,offset:0});
+async function loadOwnBazaarData(force=false){
+ const opts=force?{force:true}:{};
+ const v2=await safe('/user/bazaar',{cat:'All',limit:100,offset:0},opts);
  let chosen=v2,rows=flattenRows(getDataRoot(v2));
  if(v2._error||!rows.length){
   const v1=await fetchOwnBazaarV1(),legacyRows=flattenRows(getDataRoot(v1));
@@ -9,11 +10,12 @@ async function loadOwnBazaarData(){
  }
  return chosen;
 }
-async function loadStocks(){
+async function loadStocks(force=false){
  if(!key){$('stocksData').innerHTML='<div class="empty">Set up your API key first.</div>';return}
  $('stocksData').innerHTML='<div class="empty">Loading market, portfolio and 1-year history…</div>';
  $('stocksForecastStatus').textContent='Collecting 1-year history for each stock…';
- const [market,owned]=await Promise.all([safe('/torn/stocks'),safe('/user/stocks')]);
+ const opts=force?{force:true}:{};
+ const [market,owned]=await Promise.all([safe('/torn/stocks',{},opts),safe('/user/stocks',{},opts)]);
  if(market._error){$('stocksData').innerHTML='<div class="bad">Could not load the market: '+esc(market._error)+'</div>';return}
  cache.stocks=market.stocks||market.data?.stocks||[];
  cache.userStocks=owned._error?null:(owned.stocks||owned.data?.stocks||[]);
@@ -25,7 +27,7 @@ async function loadStocks(){
  const workers=Array.from({length:Math.min(4,list.length)},async()=>{
   while(next<list.length){
    const st=list[next++];
-   const d=await safe('/torn/'+encodeURIComponent(st.id)+'/stocks',{cat:'year'});
+   const d=await safe('/torn/'+encodeURIComponent(st.id)+'/stocks',{cat:'year'},opts);
    if(!d._error){
     const detail=d.stocks||d.data?.stocks||d;
     cache.stockForecasts[String(st.id)]=estimateStockYear(detail);
@@ -166,10 +168,11 @@ function renderStockForecast(f,horizon='7',currentPrice=null){
  }).join(''):'<div class="empty">'+(all.length?'No stocks match these filters.':'No stock data available.')+'</div>';
 }
 
-async function loadMarket(){
+async function loadMarket(force=false){
  if(!key){$('bazaar').textContent='Set up your API key first.';return}
  $('bazaar').innerHTML='<div class="empty">Loading your listings…</div>';
- const [b,catalog]=await Promise.all([loadOwnBazaarData(),cache.itemCatalog?Promise.resolve(cache.itemCatalog):safe('/torn/items')]);
+ const opts=force?{force:true}:{};
+  const [b,catalog]=await Promise.all([loadOwnBazaarData(force),force||!cache.itemCatalog?safe('/torn/items',{},opts):Promise.resolve(cache.itemCatalog)]);
  cache.bazaar=b;
  if(catalog&&!catalog._error){cache.itemCatalog=catalog;cache.itemNames=buildItemNames(catalog)}
  $('bazaar').innerHTML=b._error?'<span class="bad">'+esc(b._error)+'</span>':renderOwnBazaar(b);
