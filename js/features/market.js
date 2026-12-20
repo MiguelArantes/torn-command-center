@@ -200,7 +200,7 @@ function estimateStockYear(stock){
    const confidence=confidenceLabel(confidenceScore);
    const direction=Math.abs(raw)<0.45?'sideways':raw>0?'up':'down';
    // A negative out-of-sample R² or very high error prevents an unjustifiably strong label.
-   const guardedScore=(r2!==null&&r2<0)||errorPct>20?Math.min(confidenceScore,49):confidenceScore;
+   const guardedScore=(r2!==null&&r2<0)||errorPct>20?Math.min(confidenceScore,79):confidenceScore;
    const finalConfidence=confidenceLabel(guardedScore);
    forecasts[days]={direction,confidence:finalConfidence,confidenceScore:Math.round(guardedScore),estimated:clamp(raw,-30,30),days,errorPct,errorStdDev,r2:r2===null?null:Number(r2.toFixed(4)),baselineR2:baselineR2===null?null:Number(baselineR2.toFixed(4)),seasonalR2:seasonalR2===null?null:Number(seasonalR2.toFixed(4)),pairs,cyclesAvailable,points:points.length,historyCoverageDays:Math.round(historyCoverageDays),backtestWindowDays:cyclesAvailable*days,model:useSeasonal?'EMA + momentum + seasonal adjustment':'EMA + momentum',contextScore:Math.round(contextScore),seasonalityScore:Math.round(seasonalityScore),seasonalAdjustmentPct:Number(((Math.exp(seasonal.value)-1)*100).toFixed(3)),trendDays:currentContext.trendDays,distanceToRelevantExtremePct:Number((currentContext.distance*100).toFixed(2)),volatility:Number((currentContext.volatility*100).toFixed(3))};
   });
