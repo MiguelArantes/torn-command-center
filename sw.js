@@ -1,4 +1,4 @@
-const CACHE_NAME = "torn-command-center-v111";
+const CACHE_NAME = "torn-command-center-v112";
 const APP_SHELL = ["./","./index.html","./css/main.css","./js/core/state.js","./js/features/notifications.js","./js/background/storage.js","./js/background/diagnostics.js","./js/background/monitoring.js","./js/core/runtime.js","./js/features/travel-status.js","./js/features/resources.js","./js/services/torn/client.js","./js/core/session.js","./js/features/city.js","./js/services/torn/legacy-bazaar.js","./js/features/market.js","./js/services/weav3r/client.js","./js/features/market-bazaar.js","./js/features/inventory.js","./js/features/chain.js","./js/features/faction.js","./js/features/travel-profile.js","./js/services/travel-stock.js","./js/features/travel-opportunities.js","./js/features/targets.js","./js/services/ffscouter/client.js","./js/services/tornstats/spy.js","./js/features/target-details.js","./js/core/technical.js","./js/features/calendar.js","./js/features/loot-settings.js","./js/services/tornstats/loot.js","./js/features/loot.js","./js/features/racing.js","./js/app.js","./manifest.webmanifest","./icons/tcc-192.png"];
 const BG_DB = "tcc-background-v1";
 const BG_TAG = "tcc-alert-check";
@@ -74,6 +74,30 @@ async function claimFinishedRaceIds(ids) {
     tx.onerror=()=>{db.close();reject(tx.error)};
   });
 }
+function normalizeTornEvents(data) {
+  const rows=Array.isArray(data?.events)?data.events:Array.isArray(data?.data?.events)?data.data.events:Array.isArray(data?.newevents)?data.newevents:[];
+  return rows.map(e=>{
+    const raw=String(e?.event??e?.text??e?.description??e?.message??"").trim();
+    const text=raw.replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#39;|&apos;/gi,"'").replace(/&quot;/gi,'"').replace(/\\s+/g," ").trim();
+    const timestamp=String(e?.timestamp??e?.time??""),href=String(e?.href??e?.url??""),id=e?.id??e?.event_id??e?.uid;
+    return {fingerprint:String(id??[timestamp,href,text].join("|")),text:text||"A new event was recorded in Torn."};
+  }).filter(e=>e.fingerprint&&e.text);
+}
+async function claimTornEventFingerprints(events) {
+  const db=await openBgDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction("state","readwrite"),store=tx.objectStore("state"),req=store.get("torn-events-seen");
+    let result=null;
+    req.onsuccess=()=>{
+      const previous=Array.isArray(req.result)?req.result:null,unique=[...new Map((events||[]).map(e=>[String(e.fingerprint),e])).values()],known=new Set(previous||[]),newEvents=previous?unique.filter(e=>!known.has(String(e.fingerprint))):[];
+      result={firstCheck:!previous,newEvents};
+      store.put([...new Set([...(previous||[]),...unique.map(e=>String(e.fingerprint))])].slice(-300),"torn-events-seen");
+    };
+    req.onerror=()=>{try{tx.abort()}catch{}};
+    tx.oncomplete=()=>{db.close();resolve(result||{firstCheck:false,newEvents:[]})};
+    tx.onerror=()=>{db.close();reject(tx.error)};
+  });
+}
 async function logEvent(level,event,details={}) {
   try {
     const rows=(await bgGet("diagnostic-logs"))||[];
@@ -108,6 +132,7 @@ async function backgroundCheck() {
     {name:"cooldowns",path:"/user/cooldowns",interval:30000,always:true},
     {name:"money",path:"/user/money",interval:30000,always:true},
     {name:"races",path:"/user/races",interval:1800000,params:{limit:100}},
+    {name:"events",path:"/user/newevents",interval:Math.max(5000,Math.min(86400000,Number(monitor.eventsIntervalSeconds)||30000)),params:{striptags:1,timestamp:Math.floor(now/1000)}},
     {name:"wars",path:"/faction/wars",interval:watchOn?30000:3600000},
     {name:"chain",path:"/faction/chain",interval:30000,enabled:watchOn}
   ];
@@ -115,7 +140,7 @@ async function backgroundCheck() {
   for(const spec of specs)if(spec.always||(spec.enabled!==false&&await due(spec.name,spec.interval)))dueSpecs.push(spec);
   const jobs=await Promise.allSettled(dueSpecs.map(spec=>torn(spec.path,cfg.key,spec.params||{})));
   const results={};for(let i=0;i<dueSpecs.length;i++){const spec=dueSpecs[i],j=jobs[i];results[spec.name]=j;await logEvent(j.status==='fulfilled'?'success':'error','Torn API request: '+spec.path,j.status==='fulfilled'?{status:'ok',schedule:spec.interval/1000+'s'}:{status:'error',message:j.reason?.message||'Unknown error'});}
-  const barsResult=results.bars,cooldownsResult=results.cooldowns,moneyResult=results.money,racesResult=results.races,warsResult=results.wars,chainResult=results.chain;
+  const barsResult=results.bars,cooldownsResult=results.cooldowns,moneyResult=results.money,racesResult=results.races,warsResult=results.wars,chainResult=results.chain,eventsResult=results.events;
   if(barsResult?.status==="fulfilled") {
     const raw=barsResult.value, bars=raw.bars||raw;
     for(const k of ["energy","nerve","happy"]) {
@@ -163,6 +188,11 @@ async function backgroundCheck() {
         await notify("cash_increase","Cash on Hand increased","Increased by $"+(cash-Number(previous)).toLocaleString("en-US")+". Balance: $"+cash.toLocaleString("en-US")+".",prefs);
       await bgSet("cash-last",cash);
     }
+  }
+  if(eventsResult?.status==="fulfilled") {
+    const events=normalizeTornEvents(eventsResult.value),claim=await claimTornEventFingerprints(events);
+    await logEvent("info","Torn new events checked",{returned:events.length,firstCheck:claim.firstCheck,newEvents:claim.newEvents.length,intervalSeconds:Math.max(5,Math.floor(Number(monitor.eventsIntervalSeconds)||30))});
+    for(const event of claim.newEvents) await notify("torn_event","📜 Torn Event",event.text.slice(0,240),prefs);
   }
   if(racesResult?.status==="fulfilled") {
     const raw=racesResult.value;
