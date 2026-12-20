@@ -745,15 +745,29 @@ function renderStockForecast(f,horizon='7',currentPrice=null){
  }).join('');
  return '<div class="table-scroll stock-forecast-scroll" style="margin-top:9px"><table class="market-table stock-forecast-table"><thead><tr><th>Days</th><th>Prediction</th><th>Forecast</th><th>WAPE</th><th>Direction</th><th>Confidence</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
+function stockMonthCsv(id){
+ const result=cache.stockMonthHistory?.[id];
+ if(!result)return '';
+ if(result._error)return '';
+ const detail=result.stocks||result.data?.stocks||result;
+ const points=Array.isArray(detail?.chart?.history)?detail.chart.history:[];
+ const rows=points.filter(p=>Number.isFinite(Number(p.timestamp))&&Number.isFinite(Number(p.price))).map(p=>({timestamp:Number(p.timestamp),price:Number(p.price),change:Number(p.change)})).sort((a,b)=>a.timestamp-b.timestamp);
+ const csv=['timestamp_utc,price,change',...rows.map(p=>[new Date(p.timestamp*1000).toISOString(),p.price,Number.isFinite(p.change)?p.change:''].join(','))].join('\n');
+ return {csv,count:rows.length,first:rows[0]?.timestamp,last:rows[rows.length-1]?.timestamp};
+}
 function renderStockMonthHistory(id){
  const result=cache.stockMonthHistory?.[id];
  if(!result)return '';
  if(result._error)return '<div class="bad tiny" style="margin-top:7px">'+esc(result._error)+'</div>';
- const detail=result.stocks||result.data?.stocks||result;
- const points=Array.isArray(detail?.chart?.history)?detail.chart.history:[];
- const intervals=points.slice(1).map((p,i)=>(Number(p.timestamp)-Number(points[i].timestamp))/3600).filter(Number.isFinite).sort((a,b)=>a-b);
- const median=intervals.length?intervals[Math.floor(intervals.length/2)]:null;
- return '<details class="data-debug" style="margin-top:8px" open><summary>1-month API response · '+points.length+' chart points'+(median!==null?' · median interval '+median.toFixed(2)+' h':'')+'</summary><pre style="max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(result,null,2))+'</pre></details>';
+ const extracted=stockMonthCsv(id);
+ if(!extracted)return '<div class="tiny">No chart.history data found in the API response.</div>';
+ return '<details class="data-debug" style="margin-top:8px" open><summary>Extracted history · '+extracted.count+' observations · CSV</summary><button style="margin:6px 0" onclick="copyStockMonthHistory(\''+esc(String(id))+'\')">Copy extracted CSV</button><pre style="max-height:320px;overflow:auto;white-space:pre;overflow-x:auto">'+esc(extracted.csv)+'</pre></details>';
+}
+async function copyStockMonthHistory(id){
+ const extracted=stockMonthCsv(id);
+ if(!extracted)return;
+ try{await navigator.clipboard.writeText(extracted.csv);toast('Extracted CSV copied.');}
+ catch(error){toast('Clipboard unavailable. Select and copy the CSV above.');}
 }
 async function loadStockMonthHistory(id){
  if(cache.stockMonthLoading[id])return;
