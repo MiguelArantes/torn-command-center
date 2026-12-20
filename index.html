@@ -796,9 +796,10 @@ function renderStocks(){
   }
   return String(a.name||'').localeCompare(String(b.name||''));
  });
- $('stocksData').innerHTML=rows.length?rows.map(st=>{
+ $('stocksData').innerHTML=rows.length?rows.map((st,index)=>{
   const price=Number(st.market?.price),forecast=cache.stockForecasts?.[String(st.id)];
-  return '<div class="item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0;flex:1"><strong>'+esc(st.name||'Stock #'+st.id)+'</strong><small>'+esc(st.acronym||'')+' · ID '+esc(st.id)+'</small></div><div style="text-align:right;white-space:nowrap"><strong>'+(Number.isFinite(price)?money(price):'—')+'</strong><small>Current price</small></div></div>'+renderStockForecast(forecast,horizon,price)+'<div style="margin-top:8px"><button class="secondary" style="width:100%" onclick="loadStockMonthHistory(\''+esc(String(st.id))+'\')">'+(cache.stockMonthLoading[String(st.id)]?'Loading month history…':'Get 1-month history')+'</button>'+renderStockMonthHistory(String(st.id))+'</div></div>';
+  const historyControl=index===0?'<div style="margin-top:8px"><button class="secondary" style="width:100%" onclick="loadStockMonthHistory(\''+esc(String(st.id))+'\')">'+(cache.stockMonthLoading[String(st.id)]?'Extracting month history…':'Extract 1-month history')+'</button>'+renderStockMonthHistory(String(st.id))+'</div>':'';
+  return '<div class="item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0;flex:1"><strong>'+esc(st.name||'Stock #'+st.id)+'</strong><small>'+esc(st.acronym||'')+' · ID '+esc(st.id)+'</small></div><div style="text-align:right;white-space:nowrap"><strong>'+(Number.isFinite(price)?money(price):'—')+'</strong><small>Current price</small></div></div>'+renderStockForecast(forecast,horizon,price)+historyControl+'</div>';
  }).join(''):'<div class="empty">'+(all.length?'No stocks match these filters.':'No stock data available.')+'</div>';
 }
 
