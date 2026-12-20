@@ -742,7 +742,7 @@ function renderStocks(){
   const f=cache.stockForecasts?.[String(st.id)]||{},v=selectedForecast(f);
   const matchesText=(String(st.name||'')+' '+String(st.acronym||'')+' '+String(st.id||'')).toLowerCase().includes(q);
   const matchesDirection=direction==='all'||(direction==='unknown'?!v||v.direction==='unknown':v?.direction===direction);
-  const confidenceKey=String(v?.confidence||'No Data').trim().toLowerCase().replace(/\\s+/g,'_');
+  const confidenceKey=String(v?.confidence||'No Data').trim().toLowerCase().replace(/\s+/g,'_');
   const matchesConfidence=confidence==='all'||confidenceKey===confidence;
   return matchesText&&matchesDirection&&matchesConfidence;
  });
