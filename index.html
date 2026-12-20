@@ -650,33 +650,43 @@ async function loadStocks(){
 function estimateStockWeek(stock){
  const chart=stock?.chart||{},hist=Array.isArray(chart.history)?chart.history:[];
  const points=hist.map(x=>({t:Number(x.timestamp),p:Number(x.price)})).filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.p>0).sort((a,b)=>a.t-b.t);
- if(points.length<4)return {direction:'unknown',confidence:'—',reason:'Histórico insuficiente'};
- const latest=points[points.length-1].t,cut=latest-7*86400;
- let pts=points.filter(x=>x.t>=cut);
- if(pts.length<4)pts=points.slice(-Math.min(points.length,12));
- if(pts.length<4)return {direction:'unknown',confidence:'—',reason:'Poucos pontos no histórico'};
- const t0=pts[0].t, xs=pts.map(x=>(x.t-t0)/86400), ys=pts.map(x=>Math.log(x.p));
+ if(points.length<4)return {direction:'unknown',confidence:'No Data',reason:'Histórico insuficiente'};
+ const xs=points.map(x=>(x.t-points[0].t)/86400),ys=points.map(x=>Math.log(x.p));
  const mx=xs.reduce((a,b)=>a+b,0)/xs.length,my=ys.reduce((a,b)=>a+b,0)/ys.length;
- const den=xs.reduce((a,x)=>a+(x-mx)**2,0);if(!den)return {direction:'unknown',confidence:'—',reason:'Histórico sem variação temporal'};
+ const den=xs.reduce((a,x)=>a+(x-mx)**2,0);
+ if(!den)return {direction:'unknown',confidence:'No Data',reason:'Histórico sem variação temporal'};
  const slope=xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0)/den;
- const predicted=(Math.exp(slope*7)-1)*100;
- const observed=(pts[pts.length-1].p/pts[0].p-1)*100;
- const perf=Number(chart.performance?.last_week?.change_percentage);
- const changes=[];for(let i=1;i<pts.length;i++)if(pts[i-1].p>0)changes.push((pts[i].p/pts[i-1].p-1)*100);
- const absVol=changes.length?Math.sqrt(changes.reduce((a,x)=>a+x*x,0)/changes.length):0;
- const pos=changes.filter(x=>x>0.05).length,neg=changes.filter(x=>x<-.05).length;
- const consistency=changes.length?Math.max(pos,neg)/changes.length:0;
- const corroborates=Number.isFinite(perf)&&Math.sign(perf)===Math.sign(predicted)&&Math.abs(perf)>0.15;
+ const days=7,horizonSeconds=days*86400,tolerance=0.75*86400;
+ let absoluteError=0,actualTotal=0,pairs=0;
+ for(let i=0;i<points.length-1;i++){
+  const origin=points[i],targetTime=origin.t+horizonSeconds;
+  let lo=i+1,hi=points.length-1;
+  while(lo<hi){const mid=(lo+hi)>>1;if(points[mid].t<targetTime)lo=mid+1;else hi=mid;}
+  let j=lo;
+  if(j>i+1&&Math.abs(points[j-1].t-targetTime)<=Math.abs(points[j].t-targetTime))j--;
+  if(j<=i||Math.abs(points[j].t-targetTime)>tolerance)continue;
+  const predicted=origin.p*Math.exp(slope*days),actual=points[j].p;
+  if(!Number.isFinite(predicted)||predicted<=0||!Number.isFinite(actual)||actual<=0)continue;
+  const predictedChange=predicted-origin.p,actualChange=actual-origin.p;
+  absoluteError+=Math.abs(actualChange-predictedChange);
+  actualTotal+=Math.abs(actualChange);
+  pairs++;
+ }
+ const wape=pairs>=2&&actualTotal>0?absoluteError/actualTotal*100:null;
+ const accuracy=wape===null?null:Math.max(0,100-wape);
+ let confidence='No Data';
+ if(accuracy!==null){
+  if(accuracy>=90)confidence='Very High';
+  else if(accuracy>=80)confidence='High';
+  else if(accuracy>=65)confidence='Medium';
+  else if(accuracy>=40)confidence='Low';
+  else confidence='Very Low';
+ }
+ const predicted=(Math.exp(slope*days)-1)*100;
  const signal=Math.abs(predicted)<0.8?'sideways':predicted>0?'up':'down';
- let confidence='Low';
- const magnitude=Math.abs(predicted);
- const hasConflictingWeeklySignal=Number.isFinite(perf)&&Math.abs(perf)>0.5&&!corroborates;
- if(pts.length<7||consistency<0.45||absVol>=2.8||hasConflictingWeeklySignal)confidence='Very Low';
- else if(pts.length>=16&&consistency>=0.82&&absVol<1.0&&magnitude>=1.8&&corroborates)confidence='Very High';
- else if(pts.length>=12&&consistency>=0.68&&absVol<1.8&&magnitude>=1.2&&(!Number.isFinite(perf)||corroborates))confidence='High';
- else if(pts.length>=7&&consistency>=0.56&&magnitude>=0.65&&(corroborates||!Number.isFinite(perf)))confidence='Medium';
- if(signal==='sideways')confidence=pts.length>=12&&absVol<0.7?'Medium':(confidence==='Very High'||confidence==='High'?'Low':confidence);
- return {direction:signal,confidence,estimated:Math.max(-30,Math.min(30,predicted)),observed,weeklyChange:Number.isFinite(perf)?perf:null,points:pts.length,reason:'Tendência semanal, consistência e volatilidade'};
+ const observed=(points[points.length-1].p/points[0].p-1)*100;
+ const perf=Number(chart.performance?.last_week?.change_percentage);
+ return {direction:signal,confidence,estimated:Math.max(-30,Math.min(30,predicted)),observed,weeklyChange:Number.isFinite(perf)?perf:null,points:points.length,wape,accuracy,pairs,reason:'Confiança calculada por 1 − WAPE, com backtest histórico da variação do preço.'};
 }
 function renderStockForecast(f){
  if(!f)return '<small class="muted">Forecast: calculating…</small>';
