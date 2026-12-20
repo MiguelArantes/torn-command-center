@@ -1,4 +1,4 @@
-const CACHE_NAME = "torn-command-center-v107";
+const CACHE_NAME = "torn-command-center-v108";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/tcc-192.png"];
 const BG_DB = "tcc-background-v1";
 const BG_TAG = "tcc-alert-check";
@@ -90,8 +90,9 @@ async function notify(id,title,body,prefs) {
 }
 async function backgroundCheck() {
   const openWindows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
-  if(openWindows.length) {
-    await logEvent("info","Background check skipped: app window is open",{openWindows:openWindows.length});
+  const visibleWindows=openWindows.filter(client=>client.visibilityState==="visible");
+  if(visibleWindows.length) {
+    await logEvent("info","Background check skipped: app is visible",{visibleWindows:visibleWindows.length,totalWindows:openWindows.length});
     return;
   }
   const started=Date.now();
