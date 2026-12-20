@@ -190,9 +190,13 @@
 </section>
 <section id="connections" class="section">
  <div class="topline"><div><h1>API Connections</h1><div class="muted">External Services & Authentication</div></div><button class="primary refresh-btn" onclick="refreshConnectionsPage()">↻ Refresh</button></div>
- <div class="notice">Your main Torn API key is configured under Technical → API Key. YATA and TornW3B use a Torn API key for authentication on their websites; you do not need to store a second key here. For security, this app does not automatically send your key to external services: open the service and sign in there with the same key.</div>
- <div class="card" style="margin-top:12px">
-  <h2>Torn API</h2><span class="pill ok">Connection Implemented</span><p class="tiny">The main key is configured under Technical → API Key. It is stored locally and sent directly to api.torn.com.</p>
+ <div class="notice">The main Torn API key is stored only on this device and sent directly to api.torn.com. YATA and TornW3B use a Torn API key for authentication on their websites; you do not need to store a second key here. For security, this app does not automatically send your key to external services: open the service and sign in there with the same key.</div>
+  <div class="card">
+  <h2>Torn API Key</h2>
+  <div class="notice">Your API key is a revocable credential: you can view, delete or generate a new one in Torn settings. It is stored only in this browser/device and sent directly to api.torn.com. Use appropriate permissions and avoid sharing this device.</div>
+  <label for="apiKey">API Key (visible)</label><div class="row"><input id="apiKey" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste your Torn API key here" style="flex:1;min-width:0"><button type="button" onclick="toggleKeyVisibility()" id="toggleKeyBtn">Hide</button></div>
+  <div class="row" style="margin-top:10px"><button class="primary" onclick="saveKey()">Save & Connect</button><button onclick="forgetKey()">Delete Key</button></div>
+  <div id="keyInfo" class="tiny" style="margin-top:10px">Your key is not sent to any server owned by this app; requests go directly to the Torn API.</div>
  </div>
  <div class="card" style="margin-top:12px">
   <h2>TornStats — Spy Reports</h2><p class="muted">The same TornStats key is used for spy reports and NPC Loot. Only read-only GET requests are made.</p><label for="tsUrl">Link / API Base URL (optional)</label><input id="tsUrl" type="url" placeholder="https://www.tornstats.com/"><label for="tsKey">TornStats API Key</label><input id="tsKey" type="password" placeholder="TornStats API key"><div class="toolbar"><button onclick="openSavedApi('tsUrl')">Open Link ↗</button><button class="primary" onclick="saveExternalApis()">Save Connections</button></div><div id="tornstatsStatus" class="tiny">Settings saved locally; integration is not active yet.</div>
@@ -274,13 +278,6 @@
    <div id="tccLogStatus" class="tiny">Loading entries…</div>
    <div id="tccLogs" style="margin-top:8px;max-height:360px;overflow:auto"><div class="empty">No entries yet.</div></div>
   </div>
- </div>
- <div class="card">
-  <h2>Torn API Key</h2>
-  <div class="notice">Your API key is a revocable credential: you can view, delete or generate a new one in Torn settings. It is stored only in this browser/device and sent directly to api.torn.com. Use appropriate permissions and avoid sharing this device.</div>
-  <label for="apiKey">API Key (visible)</label><div class="row"><input id="apiKey" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste your Torn API key here" style="flex:1;min-width:0"><button type="button" onclick="toggleKeyVisibility()" id="toggleKeyBtn">Hide</button></div>
-  <div class="row" style="margin-top:10px"><button class="primary" onclick="saveKey()">Save & Connect</button><button onclick="forgetKey()">Delete Key</button></div>
-  <div id="keyInfo" class="tiny" style="margin-top:10px">Your key is not sent to any server owned by this app; requests go directly to the Torn API.</div>
  </div>
  <div class="card" style="margin-top:12px"><h2>Module Status</h2><div id="moduleStatus" class="list"></div></div>
  <div class="card" style="margin-top:12px"><h2>Export Local Data</h2><p class="muted">Export watchlists, targets and preferences for backup. The API key is not included.</p><button onclick="exportData()">Export JSON Backup</button><label>Import Backup</label><input type="file" id="importFile" accept="application/json" onchange="importData(event)"></div>
