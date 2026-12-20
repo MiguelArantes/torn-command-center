@@ -758,17 +758,21 @@ function estimateStockYear(stock){
     absolutePercentageError+=Math.abs(predicted-actual)/actual*100;pairs++;
    }
    const errorPct=pairs?absolutePercentageError/pairs:null;
-   const accuracy=errorPct===null?0:Math.max(0,100-errorPct);
+   // Confidence is based directly on historical percentage error,
+   // not on 100 - error. Fewer backtest pairs reduce the confidence level.
    let confidence='Very Low';
    if(errorPct!==null){
-    if(accuracy>=90)confidence='Very High';
-    else if(accuracy>=80)confidence='High';
-    else if(accuracy>=65)confidence='Medium';
-    else if(accuracy>=40)confidence='Low';
+    if(errorPct<=2)confidence='Very High';
+    else if(errorPct<=4)confidence='High';
+    else if(errorPct<=7)confidence='Medium';
+    else if(errorPct<=12)confidence='Low';
+    const samplePenalty=pairs<4?2:pairs<7?1:0;
+    const levels=['Very Low','Low','Medium','High','Very High'];
+    confidence=levels[Math.max(0,levels.indexOf(confidence)-samplePenalty)];
    }
    const raw=(Math.pow(currentMomentum,days)-1)*100;
    const direction=Math.abs(raw)<0.45?'sideways':raw>0?'up':'down';
-   forecasts[days]={direction,confidence,estimated:Math.max(-30,Math.min(30,raw)),days,errorPct,accuracy,pairs,points:points.length,backtestWindowDays:days*7};
+   forecasts[days]={direction,confidence,estimated:Math.max(-30,Math.min(30,raw)),days,errorPct,pairs,points:points.length,backtestWindowDays:days*7};
   });
   return {...forecasts[7],forecasts,points:points.length,observations:observations.length,reason:'One-year Torn API history aggregated into daily medians; EMA(7) over available observations plus momentum from the last available observation at least seven days earlier. Backtest uses seven horizon-spaced origins and the first available observation on/after each target date.'};
 }
