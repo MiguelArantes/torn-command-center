@@ -712,7 +712,7 @@ function estimateStockWeek(stock){
    actualTotal+=actual;
    pairs++;
   }
-  const wape=pairs>=2&&actualTotal>0?absoluteError/actualTotal*100:null;
+  const wape=pairs>=1&&actualTotal>0?absoluteError/actualTotal*100:null;
   const accuracy=wape===null?null:Math.max(0,100-wape);
   let confidence='No Data';
   if(accuracy!==null){
