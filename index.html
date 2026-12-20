@@ -551,7 +551,19 @@ let warCheckTimer=null,warSyncTimer=null;
 function warSchedule(){return readJSON('tcc_war_schedule',null)}
 function factionRankedWar(data){return data?.wars?.ranked??data?.faction?.wars?.ranked??data?.ranked??null}
 function renderWarSchedule(){const s=warSchedule(),el=$('warScheduleStatus');if(!el)return;if(s?.start){const dt=new Date(s.start);el.textContent='Sincronizado com a Faction · Guerra #'+(s.warId||'—')+' · Home: '+dt.toLocaleString('pt-PT')+' · Alerts: 48h, 6h, 1h and start.'}else el.textContent='Your faction has no ranked war scheduled right now.'}
-async function refreshFactionWarSchedule(showToast=false){localStorage.setItem('tcc_api_poll_wars',String(Date.now()));if(!key){}const el=$('warScheduleStatus');if(el)el.textContent='Liga a API Key para consultar a faction.';return}const d=await safe('/faction/wars');if(d._error){const el=$('warScheduleStatus');if(el)el.textContent='Could not check faction war: '+d._error;return}const war=factionRankedWar(d);if(!war||!Number(war.start)){localStorage.removeItem('tcc_war_schedule');syncBackgroundConfig();renderWarSchedule();if(showToast)toast('Your faction has no ranked war scheduled.');return}const start=new Date(Number(war.start)*1000).toISOString(),old=warSchedule();const changed=old?.warId!==war.war_id||old?.start!==start;if(changed){localStorage.setItem('tcc_war_schedule',JSON.stringify({start,warId:war.war_id,source:'faction',updated:new Date().toISOString()}));localStorage.removeItem('tcc_war_fired');syncBackgroundConfig()}renderWarSchedule();checkWarReminders();if(showToast)toast(changed?'War clock synced with faction.':'Faction clock was already up to date.')}
+async function refreshFactionWarSchedule(showToast=false){
+ localStorage.setItem('tcc_api_poll_wars',String(Date.now()));
+ if(!key){const el=$('warScheduleStatus');if(el)el.textContent='Liga a API Key para consultar a faction.';return}
+ const d=await safe('/faction/wars');
+ if(d._error){const el=$('warScheduleStatus');if(el)el.textContent='Could not check faction war: '+d._error;return}
+ const war=factionRankedWar(d);
+ if(!war||!Number(war.start)){localStorage.removeItem('tcc_war_schedule');syncBackgroundConfig();renderWarSchedule();if(showToast)toast('Your faction has no ranked war scheduled.');return}
+ const start=new Date(Number(war.start)*1000).toISOString(),old=warSchedule();
+ const changed=old?.warId!==war.war_id||old?.start!==start;
+ if(changed){localStorage.setItem('tcc_war_schedule',JSON.stringify({start,warId:war.war_id,source:'faction',updated:new Date().toISOString()}));localStorage.removeItem('tcc_war_fired');syncBackgroundConfig()}
+ renderWarSchedule();checkWarReminders();
+ if(showToast)toast(changed?'War clock synced with faction.':'Faction clock was already up to date.')
+}
 function checkWarReminders(){const s=warSchedule();if(!s?.start)return;const start=new Date(s.start).getTime(),now=Date.now(),left=start-now;if(left<0){renderWarSchedule();return}const fired=readJSON('tcc_war_fired',{});const alerts=[['war_48h',48*3600000,'Guerra daqui a 48 horas','Time to start stacking energy.'],['war_6h',6*3600000,'Guerra daqui a 6 horas','Final energy stack preparation.'],['war_1h',3600000,'Guerra daqui a 1 hora','The war is about to start. Get ready!'],['war_start',0,'The war has started!','Time to take action.']];for(const [id,ms,title,body] of alerts){if(left<=ms&&!fired[id]&&left>=-5*60000){sendTccNotice(id,title,body);fired[id]=true;localStorage.setItem('tcc_war_fired',JSON.stringify(fired))}}}
 function startWarReminderChecks(){renderWarSchedule();if(warCheckTimer)clearInterval(warCheckTimer);if(warSyncTimer)clearInterval(warSyncTimer);checkWarReminders();warCheckTimer=setInterval(checkWarReminders,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkWarReminders()})}
 
