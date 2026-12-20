@@ -143,7 +143,7 @@ nav button .ico{flex:0 0 22px}
  <div class="grid">
   <div class="card"><div class="klabel">Current Portfolio Value</div><div class="kpi" id="stocksPortfolioValue" style="font-size:clamp(16px,4.2vw,21px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums">—</div><div class="tiny" id="stocksPortfolioMeta">Loading holdings…</div></div>
   <div class="card"><div class="klabel">Shares Owned</div><div class="kpi" id="stocksOwnedCount">—</div><div class="tiny">Companies Held</div></div>
-  <div class="card wide"><div class="stocks-list-header"><div><h2 style="margin:0">📈 Stock Market</h2><div class="tiny">All companies and current share prices</div></div><input id="stocksFilter" class="stocks-filter" placeholder="Search stock…" oninput="renderStocks()"></div><div id="stocksUpdated" class="tiny" style="margin:8px 0">Not updated yet.</div><div id="stocksData" class="list"><div class="empty">Tap Refresh to load stocks.</div></div></div>
+  <div class="card wide"><div class="stocks-list-header"><div><h2 style="margin:0">📈 Stock Market</h2><div class="tiny">All companies and current share prices</div></div><input id="stocksFilter" class="stocks-filter" placeholder="Search stock…" oninput="renderStocks()"><div class="row" style="gap:7px;flex-wrap:wrap"><select id="stocksDaysFilter" aria-label="Forecast horizon" onchange="renderStocks()" style="flex:1;min-width:105px"><option value="7">Forecast: 7 days</option><option value="1">Forecast: 1 day</option><option value="2">Forecast: 2 days</option><option value="3">Forecast: 3 days</option><option value="5">Forecast: 5 days</option><option value="all">All horizons</option></select><select id="stocksDirectionFilter" aria-label="Filter by forecast direction" onchange="renderStocks()" style="flex:1;min-width:105px"><option value="all">Any direction</option><option value="up">↑ Likely up</option><option value="down">↓ Likely down</option><option value="sideways">↔ Sideways</option><option value="unknown">No forecast</option></select><select id="stocksConfidenceFilter" aria-label="Filter by confidence" onchange="renderStocks()" style="flex:1;min-width:105px"><option value="all">Any confidence</option><option value="very_high">Very High</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="very_low">Very Low</option></select><select id="stocksSort" aria-label="Sort stocks" onchange="renderStocks()" style="flex:1;min-width:130px"><option value="name">Sort: Name</option><option value="estimate_desc">Forecast: highest first</option><option value="estimate_asc">Forecast: lowest first</option></select></div></div><div id="stocksUpdated" class="tiny" style="margin:8px 0">Not updated yet.</div><div id="stocksData" class="list"><div class="empty">Tap Refresh to load stocks.</div></div></div>
   <div class="card wide"><h2>🔮 Multi-Horizon Forecast</h2><div class="muted tiny">Estimated price change for 1, 2, 3, 5 and 7 days, calculated from the same official API weekly history. No extra API calls; forecasts are directional estimates, not guaranteed outcomes.</div><div class="tiny" id="stocksForecastStatus" style="margin-top:8px">Forecasts are calculated when the market is refreshed.</div></div>
  </div>
  <div class="notice" style="margin-top:12px">Source: official Torn API. Portfolio value is calculated as shares owned × current market price; future dividends and bonus value are not included.</div>
@@ -650,59 +650,70 @@ async function loadStocks(){
 function estimateStockWeek(stock){
  const chart=stock?.chart||{},hist=Array.isArray(chart.history)?chart.history:[];
  const points=hist.map(x=>({t:Number(x.timestamp),p:Number(x.price)})).filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.p>0).sort((a,b)=>a.t-b.t);
- const horizons=[1,2,3,5,7];
- const makeUnknown=reason=>({direction:'unknown',confidence:'—',estimated:null,reason});
- if(points.length<4){const forecasts={};horizons.forEach(d=>forecasts[d]=makeUnknown('Histórico insuficiente'));return {...makeUnknown('Histórico insuficiente'),forecasts};}
+ const horizons=[1,2,3,5,7],unknown=reason=>({direction:'unknown',confidence:'—',estimated:null,reason});
+ if(points.length<4){const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Histórico insuficiente'));return {...unknown('Histórico insuficiente'),forecasts};}
  const latest=points[points.length-1].t,cut=latest-7*86400;
  let pts=points.filter(x=>x.t>=cut);
  if(pts.length<4)pts=points.slice(-Math.min(points.length,12));
- if(pts.length<4){const forecasts={};horizons.forEach(d=>forecasts[d]=makeUnknown('Poucos pontos no histórico'));return {...makeUnknown('Poucos pontos no histórico'),forecasts};}
+ if(pts.length<4){const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Poucos pontos no histórico'));return {...unknown('Poucos pontos no histórico'),forecasts};}
  const xs=pts.map(x=>(x.t-pts[0].t)/86400),ys=pts.map(x=>Math.log(x.p));
  const mx=xs.reduce((a,b)=>a+b,0)/xs.length,my=ys.reduce((a,b)=>a+b,0)/ys.length;
  const den=xs.reduce((a,x)=>a+(x-mx)**2,0);
- if(!den){const forecasts={};horizons.forEach(d=>forecasts[d]=makeUnknown('Histórico sem variação temporal'));return {...makeUnknown('Histórico sem variação temporal'),forecasts};}
+ if(!den){const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Histórico sem variação temporal'));return {...unknown('Histórico sem variação temporal'),forecasts};}
  const slope=xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0)/den;
  const changes=[];for(let i=1;i<pts.length;i++)if(pts[i-1].p>0)changes.push((pts[i].p/pts[i-1].p-1)*100);
- const absVol=changes.length?Math.sqrt(changes.reduce((a,x)=>a+x*x,0)/changes.length):0;
- const pos=changes.filter(x=>x>0.05).length,neg=changes.filter(x=>x<-.05).length;
- const consistency=changes.length?Math.max(pos,neg)/changes.length:0;
- const perf=Number(chart.performance?.last_week?.change_percentage);
- const forecasts={};
+ const active=changes.filter(x=>Math.abs(x)>=0.05),absVol=changes.length?Math.sqrt(changes.reduce((a,x)=>a+x*x,0)/changes.length):0;
+ const pos=active.filter(x=>x>0).length,neg=active.filter(x=>x<0).length;
+ const consistency=active.length?Math.max(pos,neg)/active.length:0;
+ const perf=Number(chart.performance?.last_week?.change_percentage),forecasts={};
  horizons.forEach(days=>{
   const predicted=(Math.exp(slope*days)-1)*100;
-  const signal=Math.abs(predicted)<(days<=2?0.25:0.45)?'sideways':predicted>0?'up':'down';
+  const direction=Math.abs(predicted)<(days<=2?0.25:0.45)?'sideways':predicted>0?'up':'down';
   let confidence='Low';
-  if(pts.length<7||consistency<0.45||absVol>=2.8)confidence='Very Low';
+  if(pts.length<7||active.length<3||consistency<0.45||absVol>=2.8)confidence='Very Low';
   else if(pts.length>=16&&consistency>=0.82&&absVol<1.0&&Math.abs(predicted)>=0.35)confidence='Very High';
   else if(pts.length>=12&&consistency>=0.68&&absVol<1.8&&Math.abs(predicted)>=0.2)confidence='High';
   else if(pts.length>=7&&consistency>=0.56&&Math.abs(predicted)>=0.1)confidence='Medium';
-  if(days<=2&&pts.length<10)confidence='Very Low';
-  if(signal==='sideways'&&(confidence==='Very High'||confidence==='High'))confidence='Medium';
-  forecasts[days]={direction:signal,confidence,estimated:Math.max(-30,Math.min(30,predicted)),days,points:pts.length};
+  if(direction==='sideways'&&(confidence==='Very High'||confidence==='High'))confidence='Medium';
+  forecasts[days]={direction,confidence,estimated:Math.max(-30,Math.min(30,predicted)),days,points:pts.length,volatility:absVol,consistency};
  });
- const base=forecasts[7];
- return {...base,forecasts,observed:(pts[pts.length-1].p/pts[0].p-1)*100,weeklyChange:Number.isFinite(perf)?perf:null,points:pts.length,reason:'Tendência e volatilidade do histórico semanal'};
+ return {...forecasts[7],forecasts,observed:(pts[pts.length-1].p/pts[0].p-1)*100,weeklyChange:Number.isFinite(perf)?perf:null,points:pts.length,reason:'Tendência, consistência direcional e volatilidade do histórico'};
 }
-function renderStockForecast(f){
- const horizons=[1,2,3,5,7];
+function renderStockForecast(f,horizon='7'){
+ if(!f)return '<small class="muted">Forecast: calculating…</small>';
+ const horizons=horizon==='all'?[1,2,3,5,7]:[Number(horizon)],labels={up:'↑ Up',down:'↓ Down',sideways:'↔ Sideways',unknown:'—'};
  const rows=horizons.map(days=>{
-  const v=f?.forecasts?.[days];
-  const pct=Number.isFinite(v?.estimated)?(v.estimated>0?'+':'')+v.estimated.toFixed(1)+'%':'—';
+  const v=f.forecasts?.[days],pct=Number.isFinite(v?.estimated)?(v.estimated>0?'+':'')+v.estimated.toFixed(1)+'%':'—';
+  const direction=v?.direction||'unknown',color=direction==='up'?'var(--green)':direction==='down'?'var(--red)':'var(--muted)';
   const confidence=v?.confidence&&v.confidence!=='—'?v.confidence:'Insufficient data';
-  const color=v?.direction==='up'?'var(--green)':v?.direction==='down'?'var(--red)':'var(--muted)';
-  return '<tr><td>'+days+'</td><td style="text-align:right;color:'+color+';font-weight:750">'+pct+'</td><td style="text-align:right">'+esc(confidence)+'</td></tr>';
+  return '<tr><td>'+days+'</td><td style="color:'+color+';font-weight:750">'+labels[direction]+'</td><td class="num">'+pct+'</td><td class="num">'+esc(confidence)+'</td></tr>';
  }).join('');
- return '<div class="table-scroll" style="margin-top:9px"><table class="market-table" style="min-width:0"><thead><tr><th>Days</th><th class="num">Forecast %</th><th class="num">Confidence</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+ return '<div class="table-scroll" style="margin-top:9px"><table class="market-table" style="min-width:0"><thead><tr><th>Days</th><th>Direction</th><th class="num">Forecast %</th><th class="num">Confidence</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function renderStocks(){
- const all=Array.isArray(cache.stocks)?cache.stocks:[];
- const q=($('stocksFilter')?.value||'').trim().toLowerCase();
- const rows=all.filter(st=>(String(st.name||'')+' '+String(st.acronym||'')+' '+String(st.id||'')).toLowerCase().includes(q));
- rows.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+ const all=Array.isArray(cache.stocks)?cache.stocks:[],q=($('stocksFilter')?.value||'').trim().toLowerCase();
+ const horizon=$('stocksDaysFilter')?.value||'7',direction=$('stocksDirectionFilter')?.value||'all',confidence=$('stocksConfidenceFilter')?.value||'all',sort=$('stocksSort')?.value||'name';
+ const selectedForecast=f=>horizon==='all'?f?.forecasts?.[7]:f?.forecasts?.[horizon];
+ let rows=all.filter(st=>{
+  const f=cache.stockForecasts?.[String(st.id)]||{},v=selectedForecast(f);
+  const matchesText=(String(st.name||'')+' '+String(st.acronym||'')+' '+String(st.id||'')).toLowerCase().includes(q);
+  const matchesDirection=direction==='all'||v?.direction===direction;
+  const confidenceKey=String(v?.confidence||'').trim().toLowerCase().replace(/\\s+/g,'_');
+  return matchesText&&matchesDirection&&(confidence==='all'||confidenceKey===confidence);
+ });
+ rows.sort((a,b)=>{
+  if(sort==='estimate_desc'||sort==='estimate_asc'){
+   const av=Number(selectedForecast(cache.stockForecasts?.[String(a.id)])?.estimated),bv=Number(selectedForecast(cache.stockForecasts?.[String(b.id)])?.estimated);
+   const an=Number.isFinite(av),bn=Number.isFinite(bv);
+   if(an!==bn)return an?-1:1;
+   if(an&&av!==bv)return sort==='estimate_desc'?bv-av:av-bv;
+  }
+  return String(a.name||'').localeCompare(String(b.name||''));
+ });
  $('stocksData').innerHTML=rows.length?rows.map(st=>{
   const price=Number(st.market?.price),forecast=cache.stockForecasts?.[String(st.id)];
-  return '<div class="item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0;flex:1"><strong>'+esc(st.name||'Stock #'+st.id)+'</strong><small>'+esc(st.acronym||'')+' · ID '+esc(st.id)+'</small></div><div style="text-align:right;white-space:nowrap"><strong>'+ (Number.isFinite(price)?money(price):'—') +'</strong><small>Current price</small></div></div>'+renderStockForecast(forecast)+'</div>';
- }).join(''):'<div class="empty">'+(all.length?'No stocks match this search.':'No stock data available.')+'</div>';
+  return '<div class="item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0;flex:1"><strong>'+esc(st.name||'Stock #'+st.id)+'</strong><small>'+esc(st.acronym||'')+' · ID '+esc(st.id)+'</small></div><div style="text-align:right;white-space:nowrap"><strong>'+(Number.isFinite(price)?money(price):'—')+'</strong><small>Current price</small></div></div>'+renderStockForecast(forecast,horizon)+'</div>';
+ }).join(''):'<div class="empty">'+(all.length?'No stocks match these filters.':'No stock data available.')+'</div>';
 }
 
 async function loadMarket(){
