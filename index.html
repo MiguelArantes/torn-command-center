@@ -708,13 +708,12 @@ function estimateStockYear(stock){
   };
   const points=[...byDay.entries()].map(([t,prices])=>({t,p:median(prices)})).sort((a,b)=>a.t-b.t);
   const horizons=[7,15,30];
-  const unavailable=reason=>({direction:'unknown',confidence:'Very Low',estimated:null,errorPct:null,errorStdDev:null,accuracy:0,pairs:0,reason});
+  const unavailable=reason=>({direction:'unknown',confidence:'Very Low',estimated:null,errorPct:null,errorStdDev:null,accuracy:0,pairs:0,cyclesAvailable:0,reason});
   if(points.length<2){
    const forecasts={};horizons.forEach(d=>forecasts[d]=unavailable('Insufficient historical observations'));
    return {...unavailable('Insufficient historical observations'),forecasts,points:points.length,observations:observations.length};
   }
   const historyCoverageDays=Math.max(0,(points[points.length-1].t-points[0].t)/86400);
-  // EMA(7) is calculated over the available daily-median observations.
   const ema=[],alpha=2/(7+1);
   points.forEach((point,i)=>ema[i]=i===0?point.p:alpha*point.p+(1-alpha)*ema[i-1]);
   const indexAtOrBefore=timestamp=>{
@@ -737,15 +736,16 @@ function estimateStockYear(stock){
   const currentMomentum=momentumAt(points.length-1);
   if(!currentMomentum){
    const forecasts={};horizons.forEach(d=>forecasts[d]=unavailable('Not enough observations separated by at least seven days'));
-   return {...unavailable('Not enough observations separated by at least seven days'),forecasts,points:points.length,observations:observations.length};
+   return {...unavailable('Not enough observations separated by at least seven days'),forecasts,points:points.length,observations:observations.length,historyCoverageDays:Math.round(historyCoverageDays)};
   }
   const forecasts={};
   horizons.forEach(days=>{
    const errors=[];
    const horizonSeconds=days*86400,usedPairs=new Set();
-   // Seven backtest origins per horizon, spaced by that horizon.
-   // Origin uses the last known observation; actual uses the first at/after target.
-   for(let step=7;step>=1;step--){
+   // Test every available non-overlapping horizon cycle, not an arbitrary fixed seven.
+   // Reserve seven days at the start for the EMA momentum warm-up.
+   const cyclesAvailable=Math.max(0,Math.floor((historyCoverageDays-7)/days));
+   for(let step=cyclesAvailable;step>=1;step--){
     const originTarget=points[points.length-1].t-step*horizonSeconds;
     const targetTime=originTarget+horizonSeconds;
     const i=indexAtOrBefore(originTarget),j=indexAtOrAfter(targetTime);
@@ -760,19 +760,17 @@ function estimateStockYear(stock){
    const errorPct=pairs?errors.reduce((sum,value)=>sum+value,0)/pairs:null;
    const errorVariance=pairs?errors.reduce((sum,value)=>sum+Math.pow(value-errorPct,2),0)/pairs:null;
    const errorStdDev=errorVariance===null?null:Math.sqrt(errorVariance);
-   // Confidence combines forecast error, error dispersion, and data sufficiency.
    const errorScore=errorPct===null?0:errorPct<=2?100:errorPct<=4?85:errorPct<=7?65:errorPct<=12?40:errorPct<=20?20:0;
    const stabilityScore=errorStdDev===null?0:errorStdDev<=1?100:errorStdDev<=2?85:errorStdDev<=4?65:errorStdDev<=8?40:errorStdDev<=12?20:0;
-   const pairScore=Math.min(1,pairs/7)*100;
-   const coverageScore=Math.min(1,historyCoverageDays/365)*100;
-   const dataScore=(pairScore+coverageScore)/2;
-   const confidenceScore=errorScore*0.4+stabilityScore*0.3+dataScore*0.3;
-   const confidence=confidenceScore>=85?'Very High':confidenceScore>=70?'High':confidenceScore>=55?'Medium':confidenceScore>=40?'Low':'Very Low';
+   // Cycle count is horizon-specific: roughly 30 cycles represent a strong sample.
+   const cycleScore=Math.min(1,pairs/30)*100;
+   const confidenceScore=errorScore*0.4+stabilityScore*0.3+cycleScore*0.3;
+   const confidence=confidenceScore>=90?'Very High':confidenceScore>=80?'High':confidenceScore>=65?'Medium':confidenceScore>=50?'Low':'Very Low';
    const raw=(Math.pow(currentMomentum,days)-1)*100;
    const direction=Math.abs(raw)<0.45?'sideways':raw>0?'up':'down';
-   forecasts[days]={direction,confidence,confidenceScore:Math.round(confidenceScore),estimated:Math.max(-30,Math.min(30,raw)),days,errorPct,errorStdDev,pairs,points:points.length,historyCoverageDays:Math.round(historyCoverageDays),backtestWindowDays:days*7};
+   forecasts[days]={direction,confidence,confidenceScore:Math.round(confidenceScore),estimated:Math.max(-30,Math.min(30,raw)),days,errorPct,errorStdDev,pairs,cyclesAvailable,points:points.length,historyCoverageDays:Math.round(historyCoverageDays),backtestWindowDays:cyclesAvailable*days};
   });
-  return {...forecasts[7],forecasts,points:points.length,observations:observations.length,historyCoverageDays:Math.round(historyCoverageDays),reason:'One-year Torn API history aggregated into daily medians; EMA(7) plus momentum. Confidence combines backtest MAPE (40%), dispersion of backtest errors (30%) and data sufficiency from pair count and historical coverage (30%).'};
+  return {...forecasts[7],forecasts,points:points.length,observations:observations.length,historyCoverageDays:Math.round(historyCoverageDays),reason:'One-year Torn API history aggregated into daily medians; EMA(7) plus momentum. Backtest tests all available non-overlapping cycles per horizon, with a seven-day momentum warm-up. Confidence combines MAPE (40%), error dispersion (30%) and the number of tested cycles (30%).'};
 }
 function renderStockForecast(f,horizon='7',currentPrice=null){
  if(!f)return '<small class="muted">Forecast: calculating…</small>';
