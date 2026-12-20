@@ -218,7 +218,7 @@ function renderStockForecast(f,horizon='7',currentPrice=null){
   const confidenceDetails=v?('Model: '+(v.model||'baseline')+' · MAPE: '+(Number.isFinite(v.errorPct)?v.errorPct.toFixed(2)+'%':'n/a')+' · OOS R²: '+(Number.isFinite(v.r2)?v.r2.toFixed(3):'n/a')+' · Context: '+(v.contextScore??'n/a')+'/100 · Seasonality: '+(v.seasonalityScore??'n/a')+'/100 · Backtest cycles: '+(v.pairs??0)):'';
   const confidenceClass=confidence==='Very High'?'very-high':confidence==='High'?'high':confidence==='Medium'?'medium':confidence==='Low'?'low':confidence==='Very Low'?'very-low':'no-data';
   const changeClass=Number.isFinite(v?.estimated)?(v.estimated>0?'forecast-positive':v.estimated<0?'forecast-negative':''):'';
-  return '<tr><td class="num">'+days+'</td><td class="num">'+prediction+'</td><td class="num '+changeClass+'">'+change+'</td><td><span class="forecast-direction '+directionClass+'">'+(labels[direction]||labels.unknown)+'</span></td><td><span class="forecast-confidence '+confidenceClass+'">'+esc(confidence)+'</span></td></tr>';
+  return '<tr><td class="num">'+days+'</td><td class="num">'+prediction+'</td><td class="num '+changeClass+'">'+change+'</td><td><span class="forecast-direction '+directionClass+'">'+(labels[direction]||labels.unknown)+'</span></td><td><span class="forecast-confidence '+confidenceClass+'" title="'+esc(confidenceDetails)+'">'+esc(confidence)+'</span></td></tr>';
  }).join('');
  return '<div class="table-scroll stock-forecast-scroll" style="margin-top:9px"><table class="market-table stock-forecast-table"><thead><tr><th>Days</th><th>Prediction</th><th>Forecast</th><th>Direction</th><th>Confidence</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }function renderStocks(){
