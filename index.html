@@ -375,15 +375,21 @@ nav button .ico{flex:0 0 22px}
   </div>
   <div class="toolbar"><button class="primary" onclick="requestNotificationPermission()">Allow Android Notifications</button><button onclick="testNotification()">Test Notification</button><button onclick="enableBackgroundMonitoring()">Enable Background Monitoring</button></div>
   <div id="notificationPermissionStatus" class="tiny">Browser notification status has not been checked.</div>
-  <div id="backgroundSyncStatus" class="notice" style="margin-top:10px">A verificar os requisitos do sistema…</div>
-  <div id="backgroundSystemChecks" class="list" style="margin-top:8px"><div class="tiny">A verificar permissões e serviços…</div></div>
-  <div class="toolbar"><button type="button" onclick="updateBackgroundStatus()">↻ Verificar sistema</button><button type="button" class="primary" onclick="enableBackgroundMonitoring()">Ativar o que falta</button></div>
-  <div class="tiny">Chrome may run checks even when the app is closed, but it decides when they run. The requested interval is a minimum, not a guarantee. Requires the PWA to be installed, permissions granted and an Internet connection to query Torn.</div>
+
   
  <div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 8px">⏱ NPC Loot Alerts</h3><div class="tiny" style="margin-bottom:8px">Choose the loot levels, lead times and NPCs to monitor.</div><div id="lootLevelAlarmSettings"></div><div class="divider" style="height:1px;background:var(--line);margin:10px 0"></div><div class="row" style="justify-content:space-between;gap:8px"><strong>Tracked NPCs</strong><button type="button" onclick="toggleAllLootNpcs()">Toggle All</button></div><div id="lootNpcAlarmSettings" class="list" style="margin-top:6px"><div class="tiny">NPCs appear after the loot timers load.</div></div></div>
 </section>
 <section id="technical" class="section">
  <div class="topline"><div><h1>Technical</h1><div class="muted">App maintenance, API key and diagnostics</div></div><button class="primary refresh-btn" onclick="refreshTechnicalPage()">↻ Refresh</button></div>
+ <div class="card" style="margin-bottom:12px">
+  <h2>🛠 System Readiness & Background Alerts</h2>
+  <p class="tiny">Verificação dos requisitos do sistema necessários para as notificações e monitorização em background.</p>
+    <div id="backgroundSyncStatus" class="notice" style="margin-top:10px">A verificar os requisitos do sistema…</div>
+    <div id="backgroundSystemChecks" class="list" style="margin-top:8px"><div class="tiny">A verificar permissões e serviços…</div></div>
+    <div class="toolbar"><button type="button" onclick="updateBackgroundStatus()">↻ Verificar sistema</button><button type="button" class="primary" onclick="enableBackgroundMonitoring()">Ativar o que falta</button></div>
+    <div class="tiny">Chrome may run checks even when the app is closed, but it decides when they run. The requested interval is a minimum, not a guarantee. Requires the PWA to be installed, permissions granted and an Internet connection to query Torn.</div>
+ </div>
+
  <div class="card" style="margin-bottom:12px">
   <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1 1 180px;min-width:0"><h2 style="margin:0">📲 App Updates</h2><div class="tiny">Check whether a newer version of Torn Command Center is available.</div></div><button id="appUpdateBtn" class="primary" type="button" onclick="checkForAppUpdate()" style="white-space:normal;max-width:100%;flex:0 1 auto">↻ Check</button></div>
   <div id="appUpdateStatus" class="tiny" style="margin-top:8px">The app checks for updates when opened. You can also check manually here.</div>
