@@ -253,7 +253,7 @@ function renderStockForecast(f,horizon='7',currentPrice=null){
   const price=Number(currentPrice),prediction=Number.isFinite(price)&&price>0&&Number.isFinite(v?.estimated)?money(price*(1+v.estimated/100)):'—';
   const direction=v?.direction||'unknown',confidence=v?.confidence||'No Data';
   const directionClass=direction==='up'?'up':direction==='down'?'down':'sideways';
-  const confidenceDetails=v?('Model: '+(v.model||'baseline')+' · MAPE: '+(Number.isFinite(v.errorPct)?v.errorPct.toFixed(2)+'%':'n/a')+' · OOS R²: '+(Number.isFinite(v.r2)?v.r2.toFixed(3):'n/a')+' · Context: '+(v.contextScore??'n/a')+'/100 · Seasonality: '+(v.seasonalityScore??'n/a')+'/100 · Backtest cycles: '+(v.pairs??0)):'';
+  const confidenceDetails=v?('Model: '+(v.model||'baseline')+' · MAPE: '+(Number.isFinite(v.errorPct)?v.errorPct.toFixed(2)+'%':'n/a')+' · OOS R²: '+(Number.isFinite(v.r2)?v.r2.toFixed(3):'n/a')+' · Context: '+(v.contextScore??'n/a')+'/100 · Seasonality: '+(v.seasonalityScore??'n/a')+'/100 · Mean-reversion speed: '+(v.meanReversionSpeed??'n/a')+' · Backtest cycles: '+(v.pairs??0)):'';
   const confidenceClass=confidence==='Very High'?'very-high':confidence==='High'?'high':confidence==='Medium'?'medium':confidence==='Low'?'low':confidence==='Very Low'?'very-low':'no-data';
   const changeClass=Number.isFinite(v?.estimated)?(v.estimated>0?'forecast-positive':v.estimated<0?'forecast-negative':''):'';
   return '<tr><td class="num">'+days+'</td><td class="num">'+prediction+'</td><td class="num '+changeClass+'">'+change+'</td><td><span class="forecast-direction '+directionClass+'">'+(labels[direction]||labels.unknown)+'</span></td><td><span class="forecast-confidence '+confidenceClass+'" title="'+esc(confidenceDetails)+'">'+esc(confidence)+'</span></td></tr>';
