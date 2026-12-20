@@ -650,34 +650,46 @@ async function loadStocks(){
 function estimateStockWeek(stock){
  const chart=stock?.chart||{},hist=Array.isArray(chart.history)?chart.history:[];
  const points=hist.map(x=>({t:Number(x.timestamp),p:Number(x.price)})).filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.p>0).sort((a,b)=>a.t-b.t);
- const horizons=[1,2,3,5,7],unknown=reason=>({direction:'unknown',confidence:'—',estimated:null,reason});
+ const horizons=[1,2,3,5,7],unknown=reason=>({direction:'unknown',confidence:'—',estimated:null,wape:null,accuracy:null,pairs:0,reason});
  if(points.length<4){const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Histórico insuficiente'));return {...unknown('Histórico insuficiente'),forecasts};}
- const latest=points[points.length-1].t,cut=latest-7*86400;
- let pts=points.filter(x=>x.t>=cut);
- if(pts.length<4)pts=points.slice(-Math.min(points.length,12));
- if(pts.length<4){const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Poucos pontos no histórico'));return {...unknown('Poucos pontos no histórico'),forecasts};}
- const xs=pts.map(x=>(x.t-pts[0].t)/86400),ys=pts.map(x=>Math.log(x.p));
+ // Fit one log-linear trend using every available historical observation.
+ const xs=points.map(x=>(x.t-points[0].t)/86400),ys=points.map(x=>Math.log(x.p));
  const mx=xs.reduce((a,b)=>a+b,0)/xs.length,my=ys.reduce((a,b)=>a+b,0)/ys.length;
  const den=xs.reduce((a,x)=>a+(x-mx)**2,0);
  if(!den){const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Histórico sem variação temporal'));return {...unknown('Histórico sem variação temporal'),forecasts};}
  const slope=xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0)/den;
- const changes=[];for(let i=1;i<pts.length;i++)if(pts[i-1].p>0)changes.push((pts[i].p/pts[i-1].p-1)*100);
- const active=changes.filter(x=>Math.abs(x)>=0.05),absVol=changes.length?Math.sqrt(changes.reduce((a,x)=>a+x*x,0)/changes.length):0;
- const pos=active.filter(x=>x>0).length,neg=active.filter(x=>x<0).length;
- const consistency=active.length?Math.max(pos,neg)/active.length:0;
- const perf=Number(chart.performance?.last_week?.change_percentage),forecasts={};
+ const forecasts={};
  horizons.forEach(days=>{
+  let absoluteError=0,actualTotal=0,pairs=0;
+  const horizonSeconds=days*86400,tolerance=0.75*86400;
+  // Back-test each historical origin: apply the fitted trend to its observed price,
+  // then compare with the nearest real observation at the requested future horizon.
+  for(let i=0;i<points.length-1;i++){
+   const origin=points[i],targetTime=origin.t+horizonSeconds;
+   let lo=i+1,hi=points.length-1;
+   while(lo<hi){const mid=(lo+hi)>>1;if(points[mid].t<targetTime)lo=mid+1;else hi=mid;}
+   let j=lo;
+   if(j>i+1&&Math.abs(points[j-1].t-targetTime)<=Math.abs(points[j].t-targetTime))j--;
+   if(j<=i||Math.abs(points[j].t-targetTime)>tolerance)continue;
+   const predicted=origin.p*Math.exp(slope*days),actual=points[j].p;
+   if(!Number.isFinite(predicted)||predicted<=0||!Number.isFinite(actual)||actual<=0)continue;
+   absoluteError+=Math.abs(actual-predicted);actualTotal+=Math.abs(actual);pairs++;
+  }
+  const wape=pairs>=2&&actualTotal>0?absoluteError/actualTotal*100:null;
+  const accuracy=wape===null?null:Math.max(0,100-wape);
+  let confidence='—';
+  if(accuracy!==null){
+   if(accuracy>90)confidence='Very High';
+   else if(accuracy>80)confidence='High';
+   else if(accuracy>65)confidence='Medium';
+   else if(accuracy>40)confidence='Low';
+   else confidence='Very Low';
+  }
   const predicted=(Math.exp(slope*days)-1)*100;
   const direction=Math.abs(predicted)<(days<=2?0.25:0.45)?'sideways':predicted>0?'up':'down';
-  let confidence='Low';
-  if(pts.length<7||active.length<3||consistency<0.45||absVol>=2.8)confidence='Very Low';
-  else if(pts.length>=16&&consistency>=0.82&&absVol<1.0&&Math.abs(predicted)>=0.35)confidence='Very High';
-  else if(pts.length>=12&&consistency>=0.68&&absVol<1.8&&Math.abs(predicted)>=0.2)confidence='High';
-  else if(pts.length>=7&&consistency>=0.56&&Math.abs(predicted)>=0.1)confidence='Medium';
-  if(direction==='sideways'&&(confidence==='Very High'||confidence==='High'))confidence='Medium';
-  forecasts[days]={direction,confidence,estimated:Math.max(-30,Math.min(30,predicted)),days,points:pts.length,volatility:absVol,consistency};
+  forecasts[days]={direction,confidence,estimated:Math.max(-30,Math.min(30,predicted)),days,wape,accuracy,pairs,points:points.length};
  });
- return {...forecasts[7],forecasts,observed:(pts[pts.length-1].p/pts[0].p-1)*100,weeklyChange:Number.isFinite(perf)?perf:null,points:pts.length,reason:'Tendência, consistência direcional e volatilidade do histórico'};
+ return {...forecasts[7],forecasts,points:points.length,reason:'Accuracy estimada pelo WAPE histórico; regressão ajustada com todo o histórico disponível'};
 }
 function renderStockForecast(f,horizon='7'){
  if(!f)return '<small class="muted">Forecast: calculating…</small>';
@@ -685,10 +697,12 @@ function renderStockForecast(f,horizon='7'){
  const rows=horizons.map(days=>{
   const v=f.forecasts?.[days],pct=Number.isFinite(v?.estimated)?(v.estimated>0?'+':'')+v.estimated.toFixed(1)+'%':'—';
   const direction=v?.direction||'unknown',color=direction==='up'?'var(--green)':direction==='down'?'var(--red)':'var(--muted)';
+  const wape=Number.isFinite(v?.wape)?v.wape.toFixed(1)+'%':'—';
+  const accuracy=Number.isFinite(v?.accuracy)?v.accuracy.toFixed(1)+'%':'—';
   const confidence=v?.confidence&&v.confidence!=='—'?v.confidence:'Insufficient data';
-  return '<tr><td>'+days+'</td><td style="color:'+color+';font-weight:750">'+labels[direction]+'</td><td class="num">'+pct+'</td><td class="num">'+esc(confidence)+'</td></tr>';
+  return '<tr><td>'+days+'</td><td style="color:'+color+';font-weight:750">'+labels[direction]+'</td><td class="num">'+pct+'</td><td class="num">'+wape+'</td><td class="num">'+accuracy+'</td><td class="num">'+esc(confidence)+'</td></tr>';
  }).join('');
- return '<div class="table-scroll" style="margin-top:9px"><table class="market-table" style="min-width:0"><thead><tr><th>Days</th><th>Direction</th><th class="num">Forecast %</th><th class="num">Confidence</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+ return '<div class="table-scroll" style="margin-top:9px"><table class="market-table" style="min-width:500px"><thead><tr><th>Days</th><th>Direction</th><th class="num">Forecast %</th><th class="num">WAPE</th><th class="num">Accuracy</th><th class="num">Confidence</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function renderStocks(){
  const all=Array.isArray(cache.stocks)?cache.stocks:[],q=($('stocksFilter')?.value||'').trim().toLowerCase();
