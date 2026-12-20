@@ -658,8 +658,8 @@ async function loadOwnBazaarData(){
 }
 async function loadStocks(){
  if(!key){$('stocksData').innerHTML='<div class="empty">Set up your API key first.</div>';return}
- $('stocksData').innerHTML='<div class="empty">Loading market, portfolio and 1-month history…</div>';
- $('stocksForecastStatus').textContent='Collecting 1-month history for each stock…';
+ $('stocksData').innerHTML='<div class="empty">Loading market, portfolio and 2-month history…</div>';
+ $('stocksForecastStatus').textContent='Collecting 2-month history for each stock…';
  const [market,owned]=await Promise.all([safe('/torn/stocks'),safe('/user/stocks')]);
  if(market._error){$('stocksData').innerHTML='<div class="bad">Could not load the market: '+esc(market._error)+'</div>';return}
  cache.stocks=market.stocks||market.data?.stocks||[];
@@ -672,27 +672,30 @@ async function loadStocks(){
  const workers=Array.from({length:Math.min(4,list.length)},async()=>{
   while(next<list.length){
    const st=list[next++];
-   const d=await safe('/torn/'+encodeURIComponent(st.id)+'/stocks',{cat:'month'});
+   const d=await safe('/torn/'+encodeURIComponent(st.id)+'/stocks',{cat:'year'});
    if(!d._error){
     const detail=d.stocks||d.data?.stocks||d;
     cache.stockForecasts[String(st.id)]=estimateStockMonth(detail);
    }else{
-    cache.stockForecasts[String(st.id)]={direction:'unknown',confidence:'No Data',reason:'Monthly history unavailable',forecasts:{}};
+    cache.stockForecasts[String(st.id)]={direction:'unknown',confidence:'No Data',reason:'2-month history unavailable',forecasts:{}};
    }
    done++;if(d._error)failed++;
    if(done%5===0||done===list.length){
-    $('stocksForecastStatus').textContent='Monthly history analysed: '+done+'/'+list.length+(failed?' · '+failed+' unavailable':'');
+    $('stocksForecastStatus').textContent='2-month history analysed: '+done+'/'+list.length+(failed?' · '+failed+' unavailable':'');
     renderStocks();
    }
   }
  });
  await Promise.all(workers);
- $('stocksForecastStatus').textContent='Forecasts calculated from 1-month API history, aggregated into daily medians · '+done+' stocks analysed'+(failed?' · '+failed+' without history':'')+'.';
+ $('stocksForecastStatus').textContent='Forecasts calculated from the last 2 months of API history, aggregated into daily medians · '+done+' stocks analysed'+(failed?' · '+failed+' without history':'')+'.';
  renderStocks();
 }
 function estimateStockMonth(stock){
  const chart=stock?.chart||{},hist=Array.isArray(chart.history)?chart.history:[];
- const observations=hist.map(x=>({t:Number(x.timestamp),p:Number(x.price)})).filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.p>0).sort((a,b)=>a.t-b.t);
+ const allObservations=hist.map(x=>({t:Number(x.timestamp),p:Number(x.price)})).filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.p>0).sort((a,b)=>a.t-b.t);
+  const latestTime=allObservations.length?allObservations[allObservations.length-1].t:0;
+  const cutoff=latestTime-60*86400;
+  const observations=allObservations.filter(x=>x.t>=cutoff);
  const byDay=new Map();
  observations.forEach(x=>{
   const day=Math.floor(x.t/86400)*86400;
