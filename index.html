@@ -672,7 +672,7 @@ async function loadStocks(){
  const workers=Array.from({length:Math.min(4,list.length)},async()=>{
   while(next<list.length){
    const st=list[next++];
-   const d=await safe('/torn/'+encodeURIComponent(st.id)+'/stocks',{cat:'month'});
+   const d=await safe('/torn/'+encodeURIComponent(st.id)+'/stocks',{cat:'year'});
    if(!d._error){
     const detail=d.stocks||d.data?.stocks||d;
     cache.stockForecasts[String(st.id)]=estimateStockMonth(detail);
