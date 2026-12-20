@@ -1,5 +1,5 @@
-const CACHE_NAME = "torn-command-center-v109";
-const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/tcc-192.png"];
+const CACHE_NAME = "torn-command-center-v110";
+const APP_SHELL = ["./", "./index.html", "./css/main.css", "./js/app.js", "./manifest.webmanifest", "./icons/tcc-192.png"];
 const BG_DB = "tcc-background-v1";
 const BG_TAG = "tcc-alert-check";
 const TORN_API = "https://api.torn.com/v2";
