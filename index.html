@@ -427,7 +427,7 @@ nav button .ico{flex:0 0 22px}
 'use strict';
 const API='https://api.torn.com/v2';
 let key=localStorage.getItem('tcc_api_key')||'';
-let cache={stocks:null,userStocks:null,stockForecasts:{},stockMonthHistory:{},stockMonthLoading:{},inventory:[],inventoryRaw:null,bazaar:null,itemmarket:null,publicBazaar:{},marketLoading:{},marketErrors:{},itemCatalog:null,chain:null,faction:null,travel:null,travelStocks:null,travelStockRows:[],bars:null,profile:null,money:null};
+let cache={stocks:null,userStocks:null,stockForecasts:{},,inventory:[],inventoryRaw:null,bazaar:null,itemmarket:null,publicBazaar:{},marketLoading:{},marketErrors:{},itemCatalog:null,chain:null,faction:null,travel:null,travelStocks:null,travelStockRows:[],bars:null,profile:null,money:null};
 let keyRejected=false;
 const readJSON=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(k)||'')}catch{return fallback}};
 let local={watchlist:readJSON('tcc_watchlist',[]),targets:readJSON('tcc_targets',[])};
@@ -739,8 +739,10 @@ function estimateStockMonth(stock){
    const elapsedDays=(points[j].t-origin.t)/86400;
    const predicted=origin.p*Math.exp(slope*elapsedDays),actual=points[j].p;
    if(!Number.isFinite(predicted)||predicted<=0||!Number.isFinite(actual)||actual<=0)continue;
-   absoluteError+=Math.abs(actual-predicted);
-   actualTotal+=actual;
+   const actualChange=(actual/origin.p-1)*100;
+   const predictedChange=(predicted/origin.p-1)*100;
+   absoluteError+=Math.abs(actualChange-predictedChange);
+   actualTotal+=Math.abs(actualChange);
    pairs++;
   }
   const wape=pairs>=1&&actualTotal>0?absoluteError/actualTotal*100:null;
@@ -757,7 +759,7 @@ function estimateStockMonth(stock){
   const direction=Math.abs(raw)<(days<=2?0.25:0.45)?'sideways':raw>0?'up':'down';
   forecasts[days]={direction,confidence,estimated:Math.max(-30,Math.min(30,raw)),days,wape,accuracy,pairs,points:points.length};
  });
- return {...forecasts[7],forecasts,points:points.length,observations:observations.length,reason:'Daily median prices from 1-month Torn API history; confidence is based on WAPE rolling-origin backtesting for each horizon.'};
+ return {...forecasts[7],forecasts,points:points.length,observations:observations.length,reason:'Daily median prices from 1-month Torn API history; confidence is based on WAPE of predicted versus actual percentage changes in rolling-origin backtesting for each horizon.'};
 }
 function renderStockForecast(f,horizon='7',currentPrice=null){
  if(!f)return '<small class="muted">Forecast: calculating…</small>';
@@ -773,36 +775,6 @@ function renderStockForecast(f,horizon='7',currentPrice=null){
   return '<tr><td class="num">'+days+'</td><td class="num">'+prediction+'</td><td class="num '+changeClass+'">'+change+'</td><td><span class="forecast-direction '+directionClass+'">'+(labels[direction]||labels.unknown)+'</span></td><td><span class="forecast-confidence '+confidenceClass+'">'+esc(confidence)+'</span></td></tr>';
  }).join('');
  return '<div class="table-scroll stock-forecast-scroll" style="margin-top:9px"><table class="market-table stock-forecast-table"><thead><tr><th>Day</th><th>Prediction</th><th>Forecast</th><th>Direction</th><th>Confidence</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
-}
-function stockMonthCsv(id){
- const result=cache.stockMonthHistory?.[id];
- if(!result)return '';
- if(result._error)return '';
- const detail=result.stocks||result.data?.stocks||result;
- const points=Array.isArray(detail?.chart?.history)?detail.chart.history:[];
- const rows=points.filter(p=>Number.isFinite(Number(p.timestamp))&&Number.isFinite(Number(p.price))).map(p=>({timestamp:Number(p.timestamp),price:Number(p.price),change:Number(p.change)})).sort((a,b)=>a.timestamp-b.timestamp);
- const csv=['timestamp_utc,price,change',...rows.map(p=>[new Date(p.timestamp*1000).toISOString(),p.price,Number.isFinite(p.change)?p.change:''].join(','))].join('\n');
- return {csv,count:rows.length,first:rows[0]?.timestamp,last:rows[rows.length-1]?.timestamp};
-}
-function renderStockMonthHistory(id){
- const result=cache.stockMonthHistory?.[id];
- if(!result)return '';
- if(result._error)return '<div class="bad tiny" style="margin-top:7px">'+esc(result._error)+'</div>';
- const extracted=stockMonthCsv(id);
- if(!extracted)return '<div class="tiny">No chart.history data found in the API response.</div>';
- return '<details class="data-debug" style="margin-top:8px" open><summary>Extracted history · '+extracted.count+' observations · CSV</summary><button style="margin:6px 0" onclick="copyStockMonthHistory(\''+esc(String(id))+'\')">Copy extracted CSV</button><pre style="max-height:320px;overflow:auto;white-space:pre;overflow-x:auto">'+esc(extracted.csv)+'</pre></details>';
-}
-async function copyStockMonthHistory(id){
- const extracted=stockMonthCsv(id);
- if(!extracted)return;
- try{await navigator.clipboard.writeText(extracted.csv);toast('Extracted CSV copied.');}
- catch(error){toast('Clipboard unavailable. Select and copy the CSV above.');}
-}
-async function loadStockMonthHistory(id){
- if(cache.stockMonthLoading[id])return;
- cache.stockMonthLoading[id]=true;renderStocks();
- const result=await safe('/torn/'+encodeURIComponent(id)+'/stocks',{cat:'month'});
- cache.stockMonthHistory[id]=result;cache.stockMonthLoading[id]=false;renderStocks();
 }
 function renderStocks(){
  const all=Array.isArray(cache.stocks)?cache.stocks:[],q=($('stocksFilter')?.value||'').trim().toLowerCase();
@@ -827,8 +799,7 @@ function renderStocks(){
  });
  $('stocksData').innerHTML=rows.length?rows.map((st,index)=>{
   const price=Number(st.market?.price),forecast=cache.stockForecasts?.[String(st.id)];
-  const historyControl=index===0?'<div style="margin-top:8px"><button class="secondary" style="width:100%" onclick="loadStockMonthHistory(\''+esc(String(st.id))+'\')">'+(cache.stockMonthLoading[String(st.id)]?'Extracting month history…':'Extract 1-month history')+'</button>'+renderStockMonthHistory(String(st.id))+'</div>':'';
-  return '<div class="item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0;flex:1"><strong>'+esc(st.name||'Stock #'+st.id)+'</strong><small>'+esc(st.acronym||'')+' · ID '+esc(st.id)+'</small></div><div style="text-align:right;white-space:nowrap"><strong>'+(Number.isFinite(price)?money(price):'—')+'</strong><small>Current price</small></div></div>'+renderStockForecast(forecast,horizon,price)+historyControl+'</div>';
+  return '<div class="item"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0;flex:1"><strong>'+esc(st.name||'Stock #'+st.id)+'</strong><small>'+esc(st.acronym||'')+' · ID '+esc(st.id)+'</small></div><div style="text-align:right;white-space:nowrap"><strong>'+(Number.isFinite(price)?money(price):'—')+'</strong><small>Current price</small></div></div>'+renderStockForecast(forecast,horizon,price)+'</div>';
  }).join(''):'<div class="empty">'+(all.length?'No stocks match these filters.':'No stock data available.')+'</div>';
 }
 
