@@ -96,8 +96,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
 .stock-forecast-table th:nth-child(2),.stock-forecast-table td:nth-child(2){width:21%}
 .stock-forecast-table th:nth-child(3),.stock-forecast-table td:nth-child(3){width:14%}
 .stock-forecast-table th:nth-child(4),.stock-forecast-table td:nth-child(4){width:14%;text-align:center}
-.stock-forecast-table th:nth-child(5),.stock-forecast-table td:nth-child(5){width:18%;text-align:center}
-.stock-forecast-table th:nth-child(6),.stock-forecast-table td:nth-child(6){width:25%;text-align:center}
+.stock-forecast-table th:nth-child(5),.stock-forecast-table td:nth-child(5){width:25%;text-align:center}
 .stock-forecast-table .num{text-align:center;font-variant-numeric:tabular-nums}
 .market-table.stock-forecast-table td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
 .market-table.stock-forecast-table td:nth-child(5){max-width:none;overflow:visible;text-overflow:clip;white-space:normal}
@@ -659,8 +658,8 @@ async function loadOwnBazaarData(){
 }
 async function loadStocks(){
  if(!key){$('stocksData').innerHTML='<div class="empty">Set up your API key first.</div>';return}
- $('stocksData').innerHTML='<div class="empty">Loading market, portfolio and weekly history…</div>';
- $('stocksForecastStatus').textContent='Collecting weekly history for each stock…';
+ $('stocksData').innerHTML='<div class="empty">Loading market, portfolio and 1-month history…</div>';
+ $('stocksForecastStatus').textContent='Collecting 1-month history for each stock…';
  const [market,owned]=await Promise.all([safe('/torn/stocks'),safe('/user/stocks')]);
  if(market._error){$('stocksData').innerHTML='<div class="bad">Could not load the market: '+esc(market._error)+'</div>';return}
  cache.stocks=market.stocks||market.data?.stocks||[];
@@ -671,17 +670,45 @@ async function loadStocks(){
  const list=cache.stocks.filter(st=>st&&st.id!=null);
  let done=0,failed=0,next=0;
  const workers=Array.from({length:Math.min(4,list.length)},async()=>{
-  while(next<list.length){const st=list[next++];const d=await safe('/torn/'+encodeURIComponent(st.id)+'/stocks',{cat:'week'});if(!d._error){const detail=d.stocks||d.data?.stocks||d;cache.stockForecasts[String(st.id)]=estimateStockWeek(detail)}else{cache.stockForecasts[String(st.id)]={direction:'unknown',confidence:'—',reason:'Histórico indisponível'}}done++;if(d._error)failed++;if(done%5===0||done===list.length){$('stocksForecastStatus').textContent='Histórico analisado: '+done+'/'+list.length+(failed?' · '+failed+' sem dados':'');renderStocks();}}
+  while(next<list.length){
+   const st=list[next++];
+   const d=await safe('/torn/'+encodeURIComponent(st.id)+'/stocks',{cat:'month'});
+   if(!d._error){
+    const detail=d.stocks||d.data?.stocks||d;
+    cache.stockForecasts[String(st.id)]=estimateStockMonth(detail);
+   }else{
+    cache.stockForecasts[String(st.id)]={direction:'unknown',confidence:'No Data',reason:'Monthly history unavailable',forecasts:{}};
+   }
+   done++;if(d._error)failed++;
+   if(done%5===0||done===list.length){
+    $('stocksForecastStatus').textContent='Monthly history analysed: '+done+'/'+list.length+(failed?' · '+failed+' unavailable':'');
+    renderStocks();
+   }
+  }
  });
  await Promise.all(workers);
- $('stocksForecastStatus').textContent='Estimates calculated from API data · '+done+' stocks analyzed'+(failed?' · '+failed+' without history':'')+'. These are not guaranteed outcomes.';
+ $('stocksForecastStatus').textContent='Forecasts calculated from 1-month API history, aggregated into daily medians · '+done+' stocks analysed'+(failed?' · '+failed+' without history':'')+'.';
  renderStocks();
 }
-function estimateStockWeek(stock){
+function estimateStockMonth(stock){
  const chart=stock?.chart||{},hist=Array.isArray(chart.history)?chart.history:[];
- const points=hist.map(x=>({t:Number(x.timestamp),p:Number(x.price)})).filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.p>0).sort((a,b)=>a.t-b.t);
+ const observations=hist.map(x=>({t:Number(x.timestamp),p:Number(x.price)})).filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.p>0).sort((a,b)=>a.t-b.t);
+ const byDay=new Map();
+ observations.forEach(x=>{
+  const day=Math.floor(x.t/86400)*86400;
+  if(!byDay.has(day))byDay.set(day,[]);
+  byDay.get(day).push(x.p);
+ });
+ const median=values=>{
+  const sorted=values.slice().sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+ };
+ const points=[...byDay.entries()].map(([t,prices])=>({t,p:median(prices),observations:prices.length})).sort((a,b)=>a.t-b.t);
  const horizons=[1,2,3,5,7],unknown=reason=>({direction:'unknown',confidence:'No Data',estimated:null,wape:null,accuracy:null,pairs:0,reason});
- if(points.length<4){const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Insufficient historical data'));return {...unknown('Insufficient historical data'),forecasts};}
+ if(points.length<4){
+  const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Insufficient daily median history'));
+  return {...unknown('Insufficient daily median history'),forecasts,points:points.length,observations:observations.length};
+ }
  const fitSlope=sample=>{
   if(sample.length<3)return null;
   const xs=sample.map(x=>(x.t-sample[0].t)/86400),ys=sample.map(x=>Math.log(x.p));
@@ -691,12 +718,15 @@ function estimateStockWeek(stock){
   return xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0)/den;
  };
  const currentSlope=fitSlope(points);
- if(currentSlope===null){const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Historical data has no time variation'));return {...unknown('Historical data has no time variation'),forecasts};}
+ if(currentSlope===null){
+  const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Daily history has no time variation'));
+  return {...unknown('Daily history has no time variation'),forecasts,points:points.length,observations:observations.length};
+ }
  const forecasts={};
  horizons.forEach(days=>{
   let absoluteError=0,actualTotal=0,pairs=0;
   const horizonSeconds=days*86400,tolerance=0.75*86400;
-  // Strict rolling-origin backtest: each prediction uses only observations available at its origin.
+  // Rolling-origin backtest: train only on daily medians available at each origin.
   for(let i=2;i<points.length-1;i++){
    const origin=points[i],targetTime=origin.t+horizonSeconds;
    let lo=i+1,hi=points.length-1;
@@ -706,9 +736,9 @@ function estimateStockWeek(stock){
    if(j<=i||Math.abs(points[j].t-targetTime)>tolerance)continue;
    const slope=fitSlope(points.slice(0,i+1));
    if(slope===null)continue;
-   const predicted=origin.p*Math.exp(slope*days),actual=points[j].p;
+   const elapsedDays=(points[j].t-origin.t)/86400;
+   const predicted=origin.p*Math.exp(slope*elapsedDays),actual=points[j].p;
    if(!Number.isFinite(predicted)||predicted<=0||!Number.isFinite(actual)||actual<=0)continue;
-   // Compare predicted stock price directly with the actual stock price.
    absoluteError+=Math.abs(actual-predicted);
    actualTotal+=actual;
    pairs++;
@@ -727,7 +757,7 @@ function estimateStockWeek(stock){
   const direction=Math.abs(raw)<(days<=2?0.25:0.45)?'sideways':raw>0?'up':'down';
   forecasts[days]={direction,confidence,estimated:Math.max(-30,Math.min(30,raw)),days,wape,accuracy,pairs,points:points.length};
  });
- return {...forecasts[7],forecasts,points:points.length,reason:'Confidence = 1 − WAPE, comparing predicted stock prices directly with actual prices using rolling-origin back-testing.'};
+ return {...forecasts[7],forecasts,points:points.length,observations:observations.length,reason:'Daily median prices from 1-month Torn API history; confidence is based on WAPE rolling-origin backtesting for each horizon.'};
 }
 function renderStockForecast(f,horizon='7',currentPrice=null){
  if(!f)return '<small class="muted">Forecast: calculating…</small>';
