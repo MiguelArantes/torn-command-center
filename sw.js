@@ -1,4 +1,4 @@
-const CACHE_NAME = "torn-command-center-v106";
+const CACHE_NAME = "torn-command-center-v107";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/tcc-192.png"];
 const BG_DB = "tcc-background-v1";
 const BG_TAG = "tcc-alert-check";
@@ -89,6 +89,11 @@ async function notify(id,title,body,prefs) {
   try { await self.registration.showNotification(title,{body,tag:"tcc-"+id+"-"+Date.now(),renotify:true,requireInteraction:true,vibrate:[200,100,200],silent:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}}); await logEvent('success','Notificação enviada',{id,title}); return true; } catch(error) { await logEvent('error','Falha ao apresentar notificação',{id,message:error.message}); return false; }
 }
 async function backgroundCheck() {
+  const openWindows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+  if(openWindows.length) {
+    await logEvent("info","Background check skipped: app window is open",{openWindows:openWindows.length});
+    return;
+  }
   const started=Date.now();
   await logEvent('info','Verificação em background iniciada',{});
   const cfg=await bgGet("config");
