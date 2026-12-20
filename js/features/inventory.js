@@ -1,11 +1,11 @@
 'use strict';
 const INVENTORY_CATEGORIES=['Primary','Secondary','Melee','Temporary','Defensive','Medical','Drugs','Candy','Alcohol','Boosters'];
-async function fetchAllInventory(freshTimestamp){
+async function fetchAllInventory(freshTimestamp,options={}){
  // Torn v2 uses its own singular category names. The category displayed
  // in the interface is normalized separately so that 'Drugs'/'Boosters' are not sent.
  const categories=[['Primary','Primary'],['Secondary','Secondary'],['Melee','Melee'],['Temporary','Temporary'],['Defensive','Defensive'],['Medical','Medical'],['Drug','Drugs'],['Candy','Candy'],['Alcohol','Alcohol'],['Energy Drink','Boosters'],['Booster','Boosters']];
  const rows=[],errors=[];
- for(const [apiCat,uiCat] of categories){let offset=0,guard=0;while(guard++<20){const d=await safe('/user/inventory',{cat:apiCat,limit:100,offset,timestamp:freshTimestamp});if(d._error){errors.push(apiCat+': '+d._error);break;}const page=flattenRows(getDataRoot(d));page.forEach(x=>{x._category=uiCat;x._apiCategory=apiCat});rows.push(...page);if(page.length<100)break;offset+=100;}}
+ for(const [apiCat,uiCat] of categories){let offset=0,guard=0;while(guard++<20){const d=await safe('/user/inventory',{cat:apiCat,limit:100,offset,timestamp:freshTimestamp},options);if(d._error){errors.push(apiCat+': '+d._error);break;}const page=flattenRows(getDataRoot(d));page.forEach(x=>{x._category=uiCat;x._apiCategory=apiCat});rows.push(...page);if(page.length<100)break;offset+=100;}}
  const unique=new Map();rows.forEach(x=>{const k=(x.uid!=null?'uid:'+x.uid:'cat:'+x._category+':'+itemId(x)+':'+JSON.stringify(x));if(!unique.has(k))unique.set(k,x)});
  return {rows:[...unique.values()],errors};
 }
@@ -20,11 +20,12 @@ function inferInventoryCategory(x,id){
  if(/candy|chocolate|sweet/.test(n))return 'Candy';
  return x?._category||'Other';
 }
-async function loadInventory(){
+async function loadInventory(force=false){
  if(!key){$('inventoryData').innerHTML='<div class="empty">Set up your API key first.</div>';return}
  $('inventoryData').innerHTML='<div class="empty">Loading full inventory…</div>';
  const freshTimestamp=Math.floor(Date.now()/1000);
- const [inventory,b,catalog]=await Promise.all([fetchAllInventory(freshTimestamp),loadOwnBazaarData(),cache.itemCatalog?Promise.resolve(cache.itemCatalog):safe('/torn/items')]);
+ const opts=force?{force:true}:{};
+ const [inventory,b,catalog]=await Promise.all([fetchAllInventory(freshTimestamp,opts),loadOwnBazaarData(force),force||!cache.itemCatalog?safe('/torn/items',{},opts):Promise.resolve(cache.itemCatalog)]);
  if(!catalog._error){cache.itemCatalog=catalog;cache.itemNames=buildItemNames(catalog)}
  const rows=inventory.rows.map(x=>{const id=itemId(x);return {...x,_category:inferInventoryCategory(x,id)}});
  if(!rows.length&&inventory.errors.length){$('inventoryData').innerHTML='<div class="bad">Could not load inventory: '+esc(inventory.errors.join(' · '))+'</div>';return}
@@ -34,7 +35,7 @@ async function loadInventory(){
 }
 async function loadInventoryMarket(id){
  const keyId=String(id);cache.marketLoading[keyId]=true;delete cache.marketErrors[keyId];renderInventory();
- try{await fetchWeav3rMarket(id);}
+ try{await fetchWeav3rMarket(id,true);}
  catch(e){cache.marketErrors[keyId]=e.message||'Could not query the market.';}
  finally{delete cache.marketLoading[keyId];renderInventory();}
 }
