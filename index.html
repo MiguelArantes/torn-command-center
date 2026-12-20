@@ -88,16 +88,15 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
 
 .market-summary{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:10px 0;padding:10px;background:var(--panel2,var(--bg));border-radius:10px;font-size:12px}.table-scroll{overflow-x:auto;width:100%;border:1px solid var(--line);border-radius:10px}.market-table{width:100%;border-collapse:collapse;font-size:12px;min-width:420px}.market-table th{position:sticky;top:0;background:var(--panel2,var(--bg));color:var(--muted);text-align:left;font-weight:700;padding:10px 8px;white-space:nowrap}.market-table td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:middle}.market-table tbody tr:nth-child(even){background:rgba(127,127,127,.06)}.market-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.market-table td:nth-child(2){font-weight:700;white-space:nowrap}.market-table td:nth-child(5){max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Stock forecast tables: fit every column inside the phone/card width. */
-.stock-forecast-scroll{overflow-x:hidden}
-.stock-forecast-table{width:100%;min-width:0!important;table-layout:fixed;font-size:10px}
-.stock-forecast-table th,.stock-forecast-table td{padding:9px 3px;white-space:normal;overflow-wrap:anywhere;word-break:normal}
-.stock-forecast-table th{font-size:10px;line-height:1.15;vertical-align:bottom}
-.stock-forecast-table th:nth-child(1),.stock-forecast-table td:nth-child(1){width:8%;text-align:center}
-.stock-forecast-table th:nth-child(2),.stock-forecast-table td:nth-child(2){width:21%;white-space:normal!important}
-.stock-forecast-table th:nth-child(3),.stock-forecast-table td:nth-child(3){width:16%}
-.stock-forecast-table th:nth-child(4),.stock-forecast-table td:nth-child(4){width:13%}
-.stock-forecast-table th:nth-child(5),.stock-forecast-table td:nth-child(5){width:15%;max-width:none;white-space:normal}
-.stock-forecast-table th:nth-child(6),.stock-forecast-table td:nth-child(6){width:27%;white-space:normal}
+.stock-forecast-scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.stock-forecast-table{width:100%;min-width:390px!important;table-layout:fixed;font-size:11px}
+.stock-forecast-table th,.stock-forecast-table td{padding:10px 5px;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.stock-forecast-table th{font-size:11px;line-height:1.2;vertical-align:bottom}
+.stock-forecast-table th:nth-child(1),.stock-forecast-table td:nth-child(1){width:11%;text-align:center}
+.stock-forecast-table th:nth-child(2),.stock-forecast-table td:nth-child(2){width:24%;white-space:normal!important}
+.stock-forecast-table th:nth-child(3),.stock-forecast-table td:nth-child(3){width:20%}
+.stock-forecast-table th:nth-child(4),.stock-forecast-table td:nth-child(4){width:20%}
+.stock-forecast-table th:nth-child(5),.stock-forecast-table td:nth-child(5){width:25%;max-width:none;white-space:normal}
 .stock-forecast-table .num{text-align:center;font-variant-numeric:tabular-nums}
 @media(min-width:420px){.stock-forecast-table{font-size:11px}.stock-forecast-table th,.stock-forecast-table td{padding:10px 5px}.stock-forecast-table th{font-size:11px}}
 
@@ -687,7 +686,10 @@ function estimateStockWeek(stock){
    if(j<=i||Math.abs(points[j].t-targetTime)>tolerance)continue;
    const predicted=origin.p*Math.exp(slope*days),actual=points[j].p;
    if(!Number.isFinite(predicted)||predicted<=0||!Number.isFinite(actual)||actual<=0)continue;
-   absoluteError+=Math.abs(actual-predicted);actualTotal+=Math.abs(actual);pairs++;
+   // Evaluate the forecasted price movement, not the absolute share price.
+   // Using full share prices as WAPE's denominator makes errors look artificially tiny.
+   const predictedChange=predicted-origin.p,actualChange=actual-origin.p;
+   absoluteError+=Math.abs(actualChange-predictedChange);actualTotal+=Math.abs(actualChange);pairs++;
   }
   const wape=pairs>=2&&actualTotal>0?absoluteError/actualTotal*100:null;
   const accuracy=wape===null?null:Math.max(0,100-wape);
@@ -711,12 +713,11 @@ function renderStockForecast(f,horizon='7'){
  const rows=horizons.map(days=>{
   const v=f.forecasts?.[days],pct=Number.isFinite(v?.estimated)?(v.estimated>0?'+':'')+v.estimated.toFixed(1)+'%':'—';
   const direction=v?.direction||'unknown',color=direction==='up'?'var(--green)':direction==='down'?'var(--red)':'var(--muted)';
-  const wape=Number.isFinite(v?.wape)?v.wape.toFixed(1)+'%':'—';
   const accuracy=Number.isFinite(v?.accuracy)?v.accuracy.toFixed(1)+'%':'—';
   const confidence=v?.confidence&&v.confidence!=='—'?v.confidence:'Insufficient data';
-  return '<tr><td>'+days+'</td><td style="color:'+color+';font-weight:750">'+labels[direction]+'</td><td class="num">'+pct+'</td><td class="num">'+wape+'</td><td class="num">'+accuracy+'</td><td class="num">'+esc(confidence)+'</td></tr>';
+  return '<tr><td>'+days+'</td><td style="color:'+color+';font-weight:750">'+labels[direction]+'</td><td class="num">'+pct+'</td><td class="num">'+accuracy+'</td><td class="num">'+esc(confidence)+'</td></tr>';
  }).join('');
- return '<div class="table-scroll stock-forecast-scroll" style="margin-top:9px"><table class="market-table stock-forecast-table"><thead><tr><th>Day</th><th>Direction</th><th class="num">Forecast</th><th class="num">WAPE</th><th class="num">Acc.</th><th class="num">Confidence</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+ return '<div class="table-scroll stock-forecast-scroll" style="margin-top:9px"><table class="market-table stock-forecast-table"><thead><tr><th>Days</th><th>Direction</th><th class="num">Forecast %</th><th class="num">Accuracy</th><th class="num">Confidence</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function renderStocks(){
  const all=Array.isArray(cache.stocks)?cache.stocks:[],q=($('stocksFilter')?.value||'').trim().toLowerCase();
@@ -726,8 +727,10 @@ function renderStocks(){
   const f=cache.stockForecasts?.[String(st.id)]||{},v=selectedForecast(f);
   const matchesText=(String(st.name||'')+' '+String(st.acronym||'')+' '+String(st.id||'')).toLowerCase().includes(q);
   const matchesDirection=direction==='all'||v?.direction===direction;
-  const confidenceKey=String(v?.confidence||'').trim().toLowerCase().replace(/\\s+/g,'_');
-  return matchesText&&matchesDirection&&(confidence==='all'||confidenceKey===confidence);
+  const confidenceKey=String(v?.confidence||'').trim().toLowerCase().replace(/\s+/g,'_');
+  const confidenceAliases={'very_high':'very_high','high':'high','medium':'medium','low':'low','very_low':'very_low'};
+  const matchesConfidence=confidence==='all'||confidenceKey===confidenceAliases[confidence];
+  return matchesText&&matchesDirection&&matchesConfidence;
  });
  rows.sort((a,b)=>{
   if(sort==='estimate_desc'||sort==='estimate_asc'){
