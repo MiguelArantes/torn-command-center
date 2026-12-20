@@ -144,14 +144,15 @@ function estimateStockYear(stock){
   const simulatePath=(i,days,momentum,stats,mode,kappa)=>{
    let predicted=logPrices[i];
    const anchor=emaLong[i],path=[];
-   const hasSeasonality=mode==='momentum-seasonal'||mode==='dynamic-seasonal';
-   const dynamic=mode==='dynamic'||mode==='dynamic-seasonal';
+   const hasSeasonality=mode==='momentum-seasonal'||mode.endsWith('-seasonal');
+   const dynamic=mode.startsWith('dynamic-');
+   const halfLife=dynamic?Number(mode.split('-')[1]):14;
    for(let d=1;d<=days;d++){
-    const drift=dynamic?momentum*Math.pow(0.5,(d-1)/14):momentum;
+    const drift=dynamic?momentum*Math.pow(0.5,(d-1)/halfLife):momentum;
     const reversion=dynamic?-kappa*(predicted-anchor):0;
     const seasonal=hasSeasonality?dailySeasonalEffect(stats,points[i].t+d*DAY):0;
     predicted+=drift+reversion+seasonal;
-    path.push((Math.exp(predicted-logPrices[i])-1)*100);
+    path.push(clamp((Math.exp(predicted-logPrices[i])-1)*100,-30,30));
    }
    return path;
   };
@@ -189,9 +190,10 @@ function estimateStockYear(stock){
   }
   const currentContext=contextAt(points.length-1),currentKappa=estimateMeanReversion(points.length-1),forecasts={};
   horizons.forEach(days=>{
-   const candidateErrors={'momentum':[],'momentum-seasonal':[],'dynamic':[],'dynamic-seasonal':[]};
-   const candidateActual={'momentum':[],'momentum-seasonal':[],'dynamic':[],'dynamic-seasonal':[]};
-   const candidatePredicted={'momentum':[],'momentum-seasonal':[],'dynamic':[],'dynamic-seasonal':[]};
+   const modes=['momentum','momentum-seasonal','dynamic-7','dynamic-7-seasonal','dynamic-14','dynamic-14-seasonal','dynamic-30','dynamic-30-seasonal'];
+   const candidateErrors=Object.fromEntries(modes.map(mode=>[mode,[]]));
+   const candidateActual=Object.fromEntries(modes.map(mode=>[mode,[]]));
+   const candidatePredicted=Object.fromEntries(modes.map(mode=>[mode,[]]));
    const horizonSeconds=days*DAY,usedPairs=new Set();
    const cyclesAvailable=Math.max(0,Math.floor((historyCoverageDays-7)/days));
    for(let step=cyclesAvailable;step>=1;step--){
@@ -201,7 +203,6 @@ function estimateStockYear(stock){
     const pairKey=i+':'+j;if(usedPairs.has(pairKey))continue;usedPairs.add(pairKey);
     const momentum=momentumAt(i);if(momentum===null)continue;
     const actualLogReturn=Math.log(points[j].p/points[i].p),stats=seasonalStats(i),kappa=estimateMeanReversion(i);
-    const modes=['momentum','momentum-seasonal','dynamic','dynamic-seasonal'];
     modes.forEach(mode=>{
      const path=simulatePath(i,days,momentum,stats,mode,kappa),predictedLogReturn=Math.log(1+path[path.length-1]/100);
      candidateErrors[mode].push(Math.abs(Math.exp(predictedLogReturn-actualLogReturn)-1)*100);
@@ -220,7 +221,7 @@ function estimateStockYear(stock){
    const baseline=metrics.momentum,baselineMae=baseline.errors.length?baseline.mae:null;
    const acceptable=mode=>candidateErrors[mode].length>=8&&baselineMae!==null&&metrics[mode].mae<baselineMae*0.99&&(metrics[mode].r2===null||baseline.r2===null||metrics[mode].r2>=baseline.r2-0.03);
    let selectedMode='momentum';
-   ['momentum-seasonal','dynamic','dynamic-seasonal'].forEach(mode=>{
+   modes.filter(mode=>mode!=='momentum').forEach(mode=>{
     if(acceptable(mode)&&(selectedMode==='momentum'||metrics[mode].mae<metrics[selectedMode].mae))selectedMode=mode;
    });
    const errors=metrics[selectedMode].errors,r2=metrics[selectedMode].r2;
@@ -231,7 +232,7 @@ function estimateStockYear(stock){
    const stats=seasonalStats(points.length-1),seasonal=seasonalReturn(stats,points[points.length-1].t,days);
    const path=simulatePath(points.length-1,days,currentMomentum,stats,selectedMode,currentKappa);
    const raw=path[path.length-1]??0;
-   const usesSeasonality=selectedMode==='momentum-seasonal'||selectedMode==='dynamic-seasonal';
+   const usesSeasonality=selectedMode==='momentum-seasonal'||selectedMode.endsWith('-seasonal');
    const seasonalAlignment=Math.sign(seasonal.value)===Math.sign(currentMomentum*days)?1:Math.sign(seasonal.value)===0?0:-1;
    const seasonalStrength=clamp(Math.abs(seasonal.value)*1000,0,1);
    const seasonalityScore=usesSeasonality?50+30*seasonalAlignment*seasonalStrength*seasonal.reliability:50;
@@ -239,10 +240,11 @@ function estimateStockYear(stock){
    const confidenceScore=errorScore*0.20+r2Score(r2)*0.15+stabilityScore*0.15+cycleScore*0.10+contextScore*0.20+seasonalityScore*0.20;
    const guardedScore=(r2!==null&&r2<0)||errorPct>20?Math.min(confidenceScore,79):confidenceScore;
    const confidence=confidenceLabel(guardedScore),direction=Math.abs(raw)<0.45?'sideways':raw>0?'up':'down';
-   const modelNames={momentum:'EMA + momentum', 'momentum-seasonal':'EMA + momentum + seasonality',dynamic:'Decaying momentum + mean reversion','dynamic-seasonal':'Decaying momentum + mean reversion + seasonality'};
-   forecasts[days]={direction,confidence,confidenceScore:Math.round(guardedScore),estimated:clamp(raw,-30,30),path,days,errorPct,errorStdDev,r2:r2===null?null:Number(r2.toFixed(4)),baselineR2:baseline.r2===null?null:Number(baseline.r2.toFixed(4)),pairs,cyclesAvailable,points:points.length,historyCoverageDays:Math.round(historyCoverageDays),backtestWindowDays:cyclesAvailable*days,model:modelNames[selectedMode],modelMode:selectedMode,meanReversionSpeed:Number(currentKappa.toFixed(4)),contextScore:Math.round(contextScore),seasonalityScore:Math.round(seasonalityScore),seasonalAdjustmentPct:usesSeasonality?Number(((Math.exp(seasonal.value)-1)*100).toFixed(3)):0,trendDays:currentContext.trendDays,distanceToRelevantExtremePct:Number((currentContext.distance*100).toFixed(2)),volatility:Number((currentContext.volatility*100).toFixed(3))};
+   const halfLife=selectedMode.startsWith('dynamic-')?Number(selectedMode.split('-')[1]):null;
+   const model=selectedMode==='momentum'?'EMA + momentum':selectedMode==='momentum-seasonal'?'EMA + momentum + seasonality':'Decaying momentum ('+halfLife+'-day half-life) + mean reversion'+(usesSeasonality?' + seasonality':'');
+   forecasts[days]={direction,confidence,confidenceScore:Math.round(guardedScore),estimated:clamp(raw,-30,30),path,days,errorPct,errorStdDev,r2:r2===null?null:Number(r2.toFixed(4)),baselineR2:baseline.r2===null?null:Number(baseline.r2.toFixed(4)),pairs,cyclesAvailable,points:points.length,historyCoverageDays:Math.round(historyCoverageDays),backtestWindowDays:cyclesAvailable*days,model,modelMode:selectedMode,meanReversionSpeed:Number(currentKappa.toFixed(4)),contextScore:Math.round(contextScore),seasonalityScore:Math.round(seasonalityScore),seasonalAdjustmentPct:usesSeasonality?Number(((Math.exp(seasonal.value)-1)*100).toFixed(3)):0,trendDays:currentContext.trendDays,distanceToRelevantExtremePct:Number((currentContext.distance*100).toFixed(2)),volatility:Number((currentContext.volatility*100).toFixed(3))};
   });
-  return {...forecasts[7],forecasts,points:points.length,observations:observations.length,historyCoverageDays:Math.round(historyCoverageDays),reason:'One-year Torn API history aggregated into daily medians. The model tests constant momentum against a nonlinear path with 14-day momentum half-life and historically estimated mean reversion toward EMA(30). Optional seasonal effects are retained only when walk-forward backtests improve error by at least 1% without materially degrading R². Each horizon selects its best supported candidate; confidence retains the existing market-context and out-of-sample diagnostics.'};
+  return {...forecasts[7],forecasts,points:points.length,observations:observations.length,historyCoverageDays:Math.round(historyCoverageDays),reason:'One-year Torn API history aggregated into daily medians. The model tests constant momentum against nonlinear paths with 7-, 14- and 30-day momentum half-lives and historically estimated mean reversion toward EMA(30). Optional seasonal effects are retained only when walk-forward backtests improve error by at least 1% without materially degrading R². Each horizon selects its best supported candidate; confidence retains the existing market-context and out-of-sample diagnostics.'};
 }
 function renderStockForecast(f,horizon='7',currentPrice=null){
  if(!f)return '<small class="muted">Forecast: calculating…</small>';
