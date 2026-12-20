@@ -84,9 +84,9 @@ async function logEvent(level,event,details={}) {
   }
 }
 async function notify(id,title,body,prefs) {
-  if(prefs && prefs[id]===false) { await logEvent('info','Notificação ignorada: preferência desligada',{id}); return false; }
-  await logEvent('info','A enviar notificação',{id,title});
-  try { await self.registration.showNotification(title,{body,tag:"tcc-"+id+"-"+Date.now(),renotify:true,requireInteraction:true,vibrate:[200,100,200],silent:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}}); await logEvent('success','Notificação enviada',{id,title}); return true; } catch(error) { await logEvent('error','Falha ao apresentar notificação',{id,message:error.message}); return false; }
+  if(prefs && prefs[id]===false) { await logEvent('info','Notification skipped: preference disabled',{id}); return false; }
+  await logEvent('info','Sending notification',{id,title});
+  try { await self.registration.showNotification(title,{body,tag:"tcc-"+id+"-"+Date.now(),renotify:true,requireInteraction:true,vibrate:[200,100,200],silent:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}}); await logEvent('success','Notification sent',{id,title}); return true; } catch(error) { await logEvent('error','Falha ao apresentar notificação',{id,message:error.message}); return false; }
 }
 async function backgroundCheck() {
   const openWindows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
@@ -96,10 +96,10 @@ async function backgroundCheck() {
     return;
   }
   const started=Date.now();
-  await logEvent('info','Verificação em background iniciada',{});
+  await logEvent('info','Background check started',{});
   const cfg=await bgGet("config");
-  if(!cfg || !cfg.key || cfg.monitor?.enabled===false) { await logEvent('warn','Verificação ignorada: configuração ou monitorização desativada',{hasConfig:!!cfg,hasKey:!!cfg?.key,monitorEnabled:cfg?.monitor?.enabled}); return; }
-  if(typeof navigator!=="undefined" && navigator.onLine===false) { await logEvent('warn','Verificação ignorada: dispositivo offline',{}); return; }
+  if(!cfg || !cfg.key || cfg.monitor?.enabled===false) { await logEvent('warn','Check skipped: configuration or monitoring is disabled',{hasConfig:!!cfg,hasKey:!!cfg?.key,monitorEnabled:cfg?.monitor?.enabled}); return; }
+  if(typeof navigator!=="undefined" && navigator.onLine===false) { await logEvent('warn','Check skipped: device is offline',{}); return; }
   const prefs=cfg.notifications||{},monitor=cfg.monitor||{},states=(await bgGet("alarm-states"))||{};
   const now=Date.now(),chainWatch=cfg.chainWatch||{},watchOn=chainWatch.enabled===true;
   async function due(name,interval){const last=Number(await bgGet("poll-"+name))||0;if(now-last<interval)return false;await bgSet("poll-"+name,now);return true;}
@@ -114,7 +114,7 @@ async function backgroundCheck() {
   const dueSpecs=[];
   for(const spec of specs)if(spec.always||(spec.enabled!==false&&await due(spec.name,spec.interval)))dueSpecs.push(spec);
   const jobs=await Promise.allSettled(dueSpecs.map(spec=>torn(spec.path,cfg.key,spec.params||{})));
-  const results={};for(let i=0;i<dueSpecs.length;i++){const spec=dueSpecs[i],j=jobs[i];results[spec.name]=j;await logEvent(j.status==='fulfilled'?'success':'error','Consulta Torn '+spec.path,j.status==='fulfilled'?{status:'ok',schedule:spec.interval/1000+'s'}:{status:'error',message:j.reason?.message||'Erro desconhecido'});}
+  const results={};for(let i=0;i<dueSpecs.length;i++){const spec=dueSpecs[i],j=jobs[i];results[spec.name]=j;await logEvent(j.status==='fulfilled'?'success':'error','Torn API request: '+spec.path,j.status==='fulfilled'?{status:'ok',schedule:spec.interval/1000+'s'}:{status:'error',message:j.reason?.message||'Erro desconhecido'});}
   const barsResult=results.bars,cooldownsResult=results.cooldowns,moneyResult=results.money,racesResult=results.races,warsResult=results.wars,chainResult=results.chain;
   if(barsResult?.status==="fulfilled") {
     const raw=barsResult.value, bars=raw.bars||raw;
@@ -124,7 +124,7 @@ async function backgroundCheck() {
       if(Number.isFinite(cur)&&Number.isFinite(max)&&max>0) {
         const active=cur>=max,sk="bar_"+k,prior=states[sk];
         await logEvent("info","Estado de recurso avaliado",{resource:k,current:cur,maximum:max,full:active,previousState:prior??null,alertEnabled:prefs[k+"_full"]!==false});
-        if(active&&prior!==true) await notify(k+"_full",({energy:"Energia",nerve:"Nerve",happy:"Happy"})[k]+" cheio", "Recurso completo: "+cur+"/"+max+".",prefs);
+        if(active&&prior!==true) await notify(k+"_full",({energy:"Energy",nerve:"Nerve",happy:"Happy"})[k]+" full", "Resource full: "+cur+"/"+max+".",prefs);
         states[sk]=active;
       }
     }
@@ -133,7 +133,7 @@ async function backgroundCheck() {
       const cur=num(life.current),max=num(life.maximum),threshold=max*Number(monitor.lifeThreshold??100)/100;
       if(Number.isFinite(cur)&&Number.isFinite(max)&&max>0) {
         const active=cur<threshold,prior=states.life_below_threshold;
-        if(active&&prior!==true) await notify("life_low","Vida abaixo do limite","Vida: "+cur+"/"+max+".",prefs);
+        if(active&&prior!==true) await notify("life_low","Life below threshold","Health: "+cur+"/"+max+".",prefs);
         states.life_below_threshold=active;
       }
     }
@@ -147,11 +147,11 @@ async function backgroundCheck() {
         const threshold=Math.max(0,Number(monitor.boosterThresholdHours??24))*3600;
         const active=threshold>0&&sec>0&&sec<=threshold,prior=states.booster_below_threshold;
         await logEvent("info","Cooldown de Booster avaliado",{secondsRemaining:sec,thresholdSeconds:threshold,insideThreshold:active,previousState:prior??null,alertEnabled:prefs.booster_soon!==false});
-        if(active&&prior!==true) await notify("booster_soon","Cooldown de Booster abaixo do limite","Faltam aproximadamente "+Math.ceil(sec/3600)+" h.",prefs);
+        if(active&&prior!==true) await notify("booster_soon","Booster cooldown below threshold","Approximately "+Math.ceil(sec/3600)+" h.",prefs);
         states.booster_below_threshold=active;
       }
       const active=sec<=0,sk="cd_"+k,prior=states[sk];
-      if(active&&prior===false) await notify("cooldown_done",({drug:"Drug",medical:"Medical",booster:"Booster"})[k]+" cooldown terminado","Já podes voltar a usar este recurso.",prefs);
+      if(active&&prior===false) await notify("cooldown_done",({drug:"Drug",medical:"Medical",booster:"Booster"})[k]+" cooldown terminado","This resource is available again.",prefs);
       states[sk]=active;
     }
   }
@@ -160,7 +160,7 @@ async function backgroundCheck() {
     if(Number.isFinite(cash)) {
       const previous=await bgGet("cash-last");
       if(previous!==undefined&&cash-Number(previous)>=Math.max(1,Number(monitor.cashIncreaseThreshold)||100000))
-        await notify("cash_increase","Cash on Hand aumentou","Aumentou $"+(cash-Number(previous)).toLocaleString("en-US")+". Saldo: $"+cash.toLocaleString("en-US")+".",prefs);
+        await notify("cash_increase","Cash on Hand increased","Increased by $"+(cash-Number(previous)).toLocaleString("en-US")+". Balance: $"+cash.toLocaleString("en-US")+".",prefs);
       await bgSet("cash-last",cash);
     }
   }
@@ -177,7 +177,7 @@ async function backgroundCheck() {
       if(done) finished.push({id,race});
     }
     const claim=await claimFinishedRaceIds(finished.map(x=>x.id));
-    await logEvent("info","Corridas avaliadas",{returned:races.length,finished:finished.length,firstCheck:claim.firstCheck,newFinished:claim.newIds.length});
+    await logEvent("info","Races checked",{returned:races.length,finished:finished.length,firstCheck:claim.firstCheck,newFinished:claim.newIds.length});
     for(const entry of finished) if(claim.newIds.includes(entry.id)) {
       const race=entry.race;
       const mine=(race.results||[]).find(result=>cfg.playerId!=null&&String(result.driver_id)===String(cfg.playerId));
@@ -191,13 +191,13 @@ async function backgroundCheck() {
   const rankedWar=warsResult?.status==="fulfilled"?(warsResult.value.wars?.ranked??null):null;
   if(chainResult?.status==="fulfilled"){const raw=chainResult.value,chain=raw.chain??raw.faction?.chain??null;await logEvent("info","Chain Watch state checked",chain?{enabled:true,chainId:chain.id??null,remainingSeconds:Number(chain.timeout)||0}:{enabled:true,active:false});}
   const warStart=rankedWar&&Number(rankedWar.start)>0?Number(rankedWar.start)*1000:null;
-  await logEvent("info","Estado da guerra avaliado",rankedWar?{warId:rankedWar.war_id,start:warStart?new Date(warStart).toISOString():null,hasStart:!!warStart}:{rankedWar:false});
+  await logEvent("info","War status checked",rankedWar?{warId:rankedWar.war_id,start:warStart?new Date(warStart).toISOString():null,hasStart:!!warStart}:{rankedWar:false});
   if(warStart) {
     const start=warStart,now=Date.now(),left=start-now;
     if(Number.isFinite(start)&&left>=-5*60*1000) {
       const fired=(await bgGet("war-fired"))||{};
       if(fired.warId!==rankedWar.war_id){for(const key of Object.keys(fired))if(key!=="warId")delete fired[key];fired.warId=rankedWar.war_id;}
-      const alerts=[["war_48h",48*3600000,"Guerra daqui a 48 horas","Está na altura de preparar o stack de energia."],["war_6h",6*3600000,"Guerra daqui a 6 horas","Última preparação do stack de energia."],["war_1h",3600000,"Guerra daqui a 1 hora","A guerra está quase a começar."],["war_start",0,"A guerra começou!","É hora de entrar em ação."]];
+      const alerts=[["war_48h",48*3600000,"War starts in 48 hours","Time to prepare your energy stack."],["war_6h",6*3600000,"War starts in 6 hours","Final energy stack preparation."],["war_1h",3600000,"War starts in 1 hour","The war is about to start."],["war_start",0,"The war has started!","É hora de entrar em ação."]];
       for(const [id,ms,title,body] of alerts) if(left<=ms&&!fired[id]&&left>=-5*60*1000) {await notify(id,title,body,prefs);fired[id]=true;}
       await bgSet("war-fired",fired);
     }
@@ -226,12 +226,12 @@ async function backgroundCheck() {
     }
   }
   await bgSet("alarm-states",states);
-  const errors=jobs.filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Erro API');
+  const errors=jobs.filter(x=>x.status==='rejected').map(x=>x.reason?.message||'API error');
   await bgSet("background-last-run",{at:Date.now(),durationMs:Date.now()-started,errors});
-  await logEvent(errors.length?'warn':'success','Verificação em background concluída',{durationMs:Date.now()-started,errorCount:errors.length,errors});
+  await logEvent(errors.length?'warn':'success','Background check completed',{durationMs:Date.now()-started,errorCount:errors.length,errors});
 }
 self.addEventListener("periodicsync", event => {
-  if(event.tag===BG_TAG) event.waitUntil(backgroundCheck().catch(async error=>{await logEvent('error','Falha geral na verificação em background',{message:error.message,stack:String(error.stack||'').slice(0,500)});throw error;}));
+  if(event.tag===BG_TAG) event.waitUntil(backgroundCheck().catch(async error=>{await logEvent('error','General background check failure',{message:error.message,stack:String(error.stack||'').slice(0,500)});throw error;}));
 });
 self.addEventListener("notificationclick", event => {
   event.notification.close();
