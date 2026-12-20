@@ -1,5 +1,5 @@
 'use strict';
-async function loadCity(){if(!key){$('cityData').innerHTML='<div class="empty">Set up your API key first.</div>';return}$('cityData').innerHTML='<div class="empty">Loading stock…</div>';const d=await safe('/torn/cityshops');if(d._error){$('cityData').innerHTML='<div class="bad">'+esc(d._error)+'</div>';return}cache.city=d;renderCity();toast('City shops updated.');}
+async function loadCity(force=false){if(!key){$('cityData').innerHTML='<div class="empty">Set up your API key first.</div>';return}$('cityData').innerHTML='<div class="empty">Loading stock…</div>';const d=await safe('/torn/cityshops',{},force?{force:true}:{});if(d._error){$('cityData').innerHTML='<div class="bad">'+esc(d._error)+'</div>';return}cache.city=d;renderCity();toast('City shops updated.');}
 function getCityShops(){
  const raw=cache.city?.cityshops||cache.city?.data?.cityshops;
  if(!raw||typeof raw!=='object')return [];

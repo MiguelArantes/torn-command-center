@@ -41,10 +41,10 @@ let warCheckTimer=null,warSyncTimer=null;
 function warSchedule(){return readJSON('tcc_war_schedule',null)}
 function factionRankedWar(data){return data?.wars?.ranked??data?.faction?.wars?.ranked??data?.ranked??null}
 function renderWarSchedule(){const s=warSchedule(),el=$('warScheduleStatus');if(!el)return;if(s?.start){const dt=new Date(s.start);el.textContent='Synced with faction · War #'+(s.warId||'—')+' · Starts: '+dt.toLocaleString('en-GB')+' · Alerts: 48h, 6h, 1h and start.'}else el.textContent='Your faction has no ranked war scheduled right now.'}
-async function refreshFactionWarSchedule(showToast=false){
+async function refreshFactionWarSchedule(showToast=false,force=false){
  localStorage.setItem('tcc_api_poll_wars',String(Date.now()));
  if(!key){const el=$('warScheduleStatus');if(el)el.textContent='Connect your API key to check faction data.';return}
- const d=await safe('/faction/wars');
+ const d=await safe('/faction/wars',{},force?{force:true}:{});
  if(d._error){const el=$('warScheduleStatus');if(el)el.textContent='Could not check faction war: '+d._error;return}
  const war=factionRankedWar(d);
  if(!war||!Number(war.start)){localStorage.removeItem('tcc_war_schedule');syncBackgroundConfig();renderWarSchedule();if(showToast)toast('Your faction has no ranked war scheduled.');return}

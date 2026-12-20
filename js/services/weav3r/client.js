@@ -1,7 +1,7 @@
 'use strict';
-async function fetchWeav3rMarket(id){
+async function fetchWeav3rMarket(id,force=false){
  const cacheKey=String(id),cached=cache.publicBazaar?.[cacheKey];
- if(cached&&Date.now()-cached.fetchedAt<60000)return cached.data;
+ if(!force&&cached&&Date.now()-cached.fetchedAt<60000)return cached.data;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
  try{
   recordApiRequest("weav3r");const response=await fetch('https://weav3r.dev/api/marketplace/'+encodeURIComponent(id),{method:'GET',headers:{'Accept':'application/json'},mode:'cors',cache:'no-store',signal:controller.signal});
