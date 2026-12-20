@@ -104,7 +104,7 @@ function estimateStockYear(stock){
     if(dow===0||dow===6)weekend.push(r);
    }
    const overall=mean(daily),shrink=(values)=>values.length/(values.length+12)*(mean(values)-overall);
-   return {overall,dailyCount:daily.length,weekday,weekend,weekMonth,shrink};
+   return {overall,daily,dailyCount:daily.length,weekday,weekend,weekMonth,shrink};
   };
   const seasonalReturn=(stats,originTime,days)=>{
    if(!stats.dailyCount)return {value:0,reliability:0};
