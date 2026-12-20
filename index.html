@@ -88,16 +88,17 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
 
 .market-summary{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:10px 0;padding:10px;background:var(--panel2,var(--bg));border-radius:10px;font-size:12px}.table-scroll{overflow-x:auto;width:100%;border:1px solid var(--line);border-radius:10px}.market-table{width:100%;border-collapse:collapse;font-size:12px;min-width:420px}.market-table th{position:sticky;top:0;background:var(--panel2,var(--bg));color:var(--muted);text-align:left;font-weight:700;padding:10px 8px;white-space:nowrap}.market-table td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:middle}.market-table tbody tr:nth-child(even){background:rgba(127,127,127,.06)}.market-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.market-table td:nth-child(2){font-weight:700;white-space:nowrap}.market-table td:nth-child(5){max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Stock forecast tables: fit every column inside the phone/card width. */
-.stock-forecast-scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
-.stock-forecast-table{width:100%;min-width:390px!important;table-layout:fixed;font-size:11px}
-.stock-forecast-table th,.stock-forecast-table td{padding:10px 5px;white-space:normal;overflow-wrap:anywhere;word-break:normal}
-.stock-forecast-table th{font-size:11px;line-height:1.2;vertical-align:bottom}
-.stock-forecast-table th:nth-child(1),.stock-forecast-table td:nth-child(1){width:11%;text-align:center}
+.stock-forecast-scroll{overflow-x:hidden;max-width:100%}
+.stock-forecast-table{width:100%;min-width:0!important;table-layout:fixed;font-size:10px}
+.stock-forecast-table th,.stock-forecast-table td{padding:8px 2px;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.stock-forecast-table th{font-size:9px;line-height:1.15;vertical-align:bottom}
+.stock-forecast-table th:nth-child(1),.stock-forecast-table td:nth-child(1){width:9%;text-align:center}
 .stock-forecast-table th:nth-child(2),.stock-forecast-table td:nth-child(2){width:24%;white-space:normal!important}
-.stock-forecast-table th:nth-child(3),.stock-forecast-table td:nth-child(3){width:20%}
-.stock-forecast-table th:nth-child(4),.stock-forecast-table td:nth-child(4){width:20%}
-.stock-forecast-table th:nth-child(5),.stock-forecast-table td:nth-child(5){width:25%;max-width:none;white-space:normal}
+.stock-forecast-table th:nth-child(3),.stock-forecast-table td:nth-child(3){width:19%}
+.stock-forecast-table th:nth-child(4),.stock-forecast-table td:nth-child(4){width:18%}
+.stock-forecast-table th:nth-child(5),.stock-forecast-table td:nth-child(5){width:30%;max-width:none;white-space:normal}
 .stock-forecast-table .num{text-align:center;font-variant-numeric:tabular-nums}
+@media(min-width:420px){.stock-forecast-table{font-size:11px}.stock-forecast-table th{font-size:10px}.stock-forecast-table th,.stock-forecast-table td{padding:9px 3px}}
 @media(min-width:420px){.stock-forecast-table{font-size:11px}.stock-forecast-table th,.stock-forecast-table td{padding:10px 5px}.stock-forecast-table th{font-size:11px}}
 
 .city-shop-check{display:flex;align-items:center;gap:9px;padding:8px 10px;margin:0;border:1px solid var(--line);border-radius:9px;min-width:0}.city-shop-check input{width:18px;min-width:18px;height:18px;margin:0}.city-shop-check span{overflow-wrap:normal;word-break:normal}
