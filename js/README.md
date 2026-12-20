@@ -37,10 +37,13 @@ This extraction intentionally does not change request behavior, polling interval
 
 The stock forecast in `features/market.js` uses up to 365 days of Torn chart history, aggregated into daily median prices.
 
-- Baseline forecast: EMA(7) plus momentum, calculated separately for 7-, 15- and 30-day horizons.
-- Seasonal candidate: an additive daily-return adjustment estimated from day of week, weekday/weekend and week-of-month groups. Each historical backtest origin uses only observations available at that origin.
-- Model selection: retain the seasonal adjustment only when it improves walk-forward backtest error and does not materially degrade out-of-sample R²; otherwise retain the baseline.
+- Forecast horizons: 7, 15 and 30 days, each with its own walk-forward model comparison.
+- Candidate models: constant EMA(7) momentum; constant momentum with seasonal daily-return effects; and nonlinear momentum with 7-, 14- or 30-day half-lives, each optionally combined with mean reversion and seasonality. The best supported candidate is selected separately for each horizon.
+- Dynamic path: momentum decays each forecast day. Mean reversion is estimated from historical daily returns against the prior deviation from EMA(30), constrained to a non-negative daily speed no greater than 0.12. The projected path is simulated day by day rather than extrapolating one constant daily return; half-life is selected by walk-forward comparison rather than fixed for every stock.
+- Seasonal effects: additive daily log-return effects estimated from day of week, weekday/weekend and week-of-month groups. Each historical backtest origin uses only observations available at that origin.
+- Model selection: a more complex candidate is selected only with at least eight walk-forward pairs, at least 1% lower backtest error than the constant-momentum baseline, and no material degradation in out-of-sample R². Otherwise the baseline is retained.
 - Confidence: MAPE (20%), out-of-sample R² (15%), error dispersion (15%), tested cycles (10%), current market context (20%) and seasonal evidence (20%). Negative out-of-sample R² or MAPE above 20% caps confidence below High.
 - Market context: distance from the 365-day high for an upward trend or low for a downward trend, trend duration, momentum deceleration and recent volatility.
+- Display: the selected horizon includes a compact daily-path sparkline; the forecast table continues to show the endpoint estimate for each horizon.
 
-The confidence tooltip exposes the selected model and its diagnostic scores. The initial weights and thresholds are calibration starting points and should be revised only after observing performance across stocks and forecast horizons. The seasonal candidate is deliberately optional: it is not applied when it fails the historical comparison.
+The confidence tooltip exposes the selected model and diagnostic scores, including estimated mean-reversion speed. The initial weights, half-life and thresholds are calibration starting points and should be revised only after observing performance across stocks and forecast horizons. The dynamic model is optional: it is not applied when it fails the historical comparison.
