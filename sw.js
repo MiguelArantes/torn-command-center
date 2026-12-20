@@ -86,7 +86,7 @@ async function logEvent(level,event,details={}) {
 async function notify(id,title,body,prefs) {
   if(prefs && prefs[id]===false) { await logEvent('info','Notification skipped: preference disabled',{id}); return false; }
   await logEvent('info','Sending notification',{id,title});
-  try { await self.registration.showNotification(title,{body,tag:"tcc-"+id+"-"+Date.now(),renotify:true,requireInteraction:true,vibrate:[200,100,200],silent:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}}); await logEvent('success','Notification sent',{id,title}); return true; } catch(error) { await logEvent('error','Falha ao apresentar notificação',{id,message:error.message}); return false; }
+  try { await self.registration.showNotification(title,{body,tag:"tcc-"+id+"-"+Date.now(),renotify:true,requireInteraction:true,vibrate:[200,100,200],silent:false,icon:"./icons/tcc-192.png",badge:"./icons/tcc-192.png",data:{url:"./"}}); await logEvent('success','Notification sent',{id,title}); return true; } catch(error) { await logEvent('error','Failed to display notification',{id,message:error.message}); return false; }
 }
 async function backgroundCheck() {
   const openWindows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
@@ -114,7 +114,7 @@ async function backgroundCheck() {
   const dueSpecs=[];
   for(const spec of specs)if(spec.always||(spec.enabled!==false&&await due(spec.name,spec.interval)))dueSpecs.push(spec);
   const jobs=await Promise.allSettled(dueSpecs.map(spec=>torn(spec.path,cfg.key,spec.params||{})));
-  const results={};for(let i=0;i<dueSpecs.length;i++){const spec=dueSpecs[i],j=jobs[i];results[spec.name]=j;await logEvent(j.status==='fulfilled'?'success':'error','Torn API request: '+spec.path,j.status==='fulfilled'?{status:'ok',schedule:spec.interval/1000+'s'}:{status:'error',message:j.reason?.message||'Erro desconhecido'});}
+  const results={};for(let i=0;i<dueSpecs.length;i++){const spec=dueSpecs[i],j=jobs[i];results[spec.name]=j;await logEvent(j.status==='fulfilled'?'success':'error','Torn API request: '+spec.path,j.status==='fulfilled'?{status:'ok',schedule:spec.interval/1000+'s'}:{status:'error',message:j.reason?.message||'Unknown error'});}
   const barsResult=results.bars,cooldownsResult=results.cooldowns,moneyResult=results.money,racesResult=results.races,warsResult=results.wars,chainResult=results.chain;
   if(barsResult?.status==="fulfilled") {
     const raw=barsResult.value, bars=raw.bars||raw;
@@ -123,7 +123,7 @@ async function backgroundCheck() {
       const cur=num(b.current),max=num(b.maximum);
       if(Number.isFinite(cur)&&Number.isFinite(max)&&max>0) {
         const active=cur>=max,sk="bar_"+k,prior=states[sk];
-        await logEvent("info","Estado de recurso avaliado",{resource:k,current:cur,maximum:max,full:active,previousState:prior??null,alertEnabled:prefs[k+"_full"]!==false});
+        await logEvent("info","Resource state checked",{resource:k,current:cur,maximum:max,full:active,previousState:prior??null,alertEnabled:prefs[k+"_full"]!==false});
         if(active&&prior!==true) await notify(k+"_full",({energy:"Energy",nerve:"Nerve",happy:"Happy"})[k]+" full", "Resource full: "+cur+"/"+max+".",prefs);
         states[sk]=active;
       }
@@ -197,7 +197,7 @@ async function backgroundCheck() {
     if(Number.isFinite(start)&&left>=-5*60*1000) {
       const fired=(await bgGet("war-fired"))||{};
       if(fired.warId!==rankedWar.war_id){for(const key of Object.keys(fired))if(key!=="warId")delete fired[key];fired.warId=rankedWar.war_id;}
-      const alerts=[["war_48h",48*3600000,"War starts in 48 hours","Time to prepare your energy stack."],["war_6h",6*3600000,"War starts in 6 hours","Final energy stack preparation."],["war_1h",3600000,"War starts in 1 hour","The war is about to start."],["war_start",0,"The war has started!","É hora de entrar em ação."]];
+      const alerts=[["war_48h",48*3600000,"War starts in 48 hours","Time to prepare your energy stack."],["war_6h",6*3600000,"War starts in 6 hours","Final energy stack preparation."],["war_1h",3600000,"War starts in 1 hour","The war is about to start."],["war_start",0,"The war has started!","It's time to take action."]];
       for(const [id,ms,title,body] of alerts) if(left<=ms&&!fired[id]&&left>=-5*60*1000) {await notify(id,title,body,prefs);fired[id]=true;}
       await bgSet("war-fired",fired);
     }
@@ -214,7 +214,7 @@ async function backgroundCheck() {
             if(!levels[level]) continue;
             const ts=Number(npc["loot_"+level]),lead=Math.max(1,Number(leads[level])||5)*60,alarmKey=npcId+"_"+level+"_"+ts;
             if(Number.isFinite(ts)&&ts>0&&now>=ts-lead&&now<ts&&!fired[alarmKey]) {
-              await notify("loot_level",(npc.name||("NPC "+npcId))+" — Loot level "+level,"Spawn previsto dentro de "+(leads[level]||5)+" minutos.",prefs);
+              await notify("loot_level",(npc.name||("NPC "+npcId))+" — Loot level "+level,"Expected spawn in "+(leads[level]||5)+" minutes.",prefs);
               fired[alarmKey]=Date.now();
             }
           }
