@@ -681,29 +681,36 @@ function estimateStockWeek(stock){
  const points=hist.map(x=>({t:Number(x.timestamp),p:Number(x.price)})).filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.p>0).sort((a,b)=>a.t-b.t);
  const horizons=[1,2,3,5,7],unknown=reason=>({direction:'unknown',confidence:'No Data',estimated:null,wape:null,accuracy:null,pairs:0,reason});
  if(points.length<4){const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Insufficient historical data'));return {...unknown('Insufficient historical data'),forecasts};}
- // Fit a log-linear trend using all available weekly observations.
- const xs=points.map(x=>(x.t-points[0].t)/86400),ys=points.map(x=>Math.log(x.p));
- const mx=xs.reduce((a,b)=>a+b,0)/xs.length,my=ys.reduce((a,b)=>a+b,0)/ys.length;
- const den=xs.reduce((a,x)=>a+(x-mx)**2,0);
- if(!den){const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Historical data has no time variation'));return {...unknown('Historical data has no time variation'),forecasts};}
- const slope=xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0)/den;
+ const fitSlope=sample=>{
+  if(sample.length<3)return null;
+  const xs=sample.map(x=>(x.t-sample[0].t)/86400),ys=sample.map(x=>Math.log(x.p));
+  const mx=xs.reduce((a,b)=>a+b,0)/xs.length,my=ys.reduce((a,b)=>a+b,0)/ys.length;
+  const den=xs.reduce((a,x)=>a+(x-mx)**2,0);
+  if(!den)return null;
+  return xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0)/den;
+ };
+ const currentSlope=fitSlope(points);
+ if(currentSlope===null){const forecasts={};horizons.forEach(d=>forecasts[d]=unknown('Historical data has no time variation'));return {...unknown('Historical data has no time variation'),forecasts};}
  const forecasts={};
  horizons.forEach(days=>{
   let absoluteError=0,actualTotal=0,pairs=0;
   const horizonSeconds=days*86400,tolerance=0.75*86400;
-  // Back-test each historical origin against the nearest observed price at the requested horizon.
-  for(let i=0;i<points.length-1;i++){
+  // Strict rolling-origin backtest: each prediction uses only observations available at its origin.
+  for(let i=2;i<points.length-1;i++){
    const origin=points[i],targetTime=origin.t+horizonSeconds;
    let lo=i+1,hi=points.length-1;
    while(lo<hi){const mid=(lo+hi)>>1;if(points[mid].t<targetTime)lo=mid+1;else hi=mid;}
    let j=lo;
    if(j>i+1&&Math.abs(points[j-1].t-targetTime)<=Math.abs(points[j].t-targetTime))j--;
    if(j<=i||Math.abs(points[j].t-targetTime)>tolerance)continue;
+   const slope=fitSlope(points.slice(0,i+1));
+   if(slope===null)continue;
    const predicted=origin.p*Math.exp(slope*days),actual=points[j].p;
    if(!Number.isFinite(predicted)||predicted<=0||!Number.isFinite(actual)||actual<=0)continue;
-   // WAPE is calculated on price movement, not the absolute share price.
-   const predictedChange=predicted-origin.p,actualChange=actual-origin.p;
-   absoluteError+=Math.abs(actualChange-predictedChange);actualTotal+=Math.abs(actualChange);pairs++;
+   // Compare predicted stock price directly with the actual stock price.
+   absoluteError+=Math.abs(actual-predicted);
+   actualTotal+=actual;
+   pairs++;
   }
   const wape=pairs>=2&&actualTotal>0?absoluteError/actualTotal*100:null;
   const accuracy=wape===null?null:Math.max(0,100-wape);
@@ -715,11 +722,11 @@ function estimateStockWeek(stock){
    else if(accuracy>=40)confidence='Low';
    else confidence='Very Low';
   }
-  const raw=(Math.exp(slope*days)-1)*100;
+  const raw=(Math.exp(currentSlope*days)-1)*100;
   const direction=Math.abs(raw)<(days<=2?0.25:0.45)?'sideways':raw>0?'up':'down';
   forecasts[days]={direction,confidence,estimated:Math.max(-30,Math.min(30,raw)),days,wape,accuracy,pairs,points:points.length};
  });
- return {...forecasts[7],forecasts,points:points.length,reason:'Confidence = 1 − WAPE, calculated by historical back-testing of price movements.'};
+ return {...forecasts[7],forecasts,points:points.length,reason:'Confidence = 1 − WAPE, comparing predicted stock prices directly with actual prices using rolling-origin back-testing.'};
 }
 function renderStockForecast(f,horizon='7',currentPrice=null){
  if(!f)return '<small class="muted">Forecast: calculating…</small>';
