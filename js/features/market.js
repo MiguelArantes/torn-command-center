@@ -62,13 +62,13 @@ function estimateStockYear(stock){
    return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
   };
   const points=[...byDay.entries()].map(([t,prices])=>({t,p:median(prices)})).sort((a,b)=>a.t-b.t);
-  const horizons=[7,15,30];
-  const unavailable=reason=>({direction:'unknown',confidence:'Very Low',estimated:null,errorPct:null,errorStdDev:null,accuracy:0,pairs:0,cyclesAvailable:0,reason});
+  const horizons=[7,15,30],DAY=86400;
+  const unavailable=reason=>({direction:'unknown',confidence:'Very Low',estimated:null,errorPct:null,errorStdDev:null,r2:null,accuracy:0,pairs:0,cyclesAvailable:0,reason});
   if(points.length<2){
    const forecasts={};horizons.forEach(d=>forecasts[d]=unavailable('Insufficient historical observations'));
    return {...unavailable('Insufficient historical observations'),forecasts,points:points.length,observations:observations.length};
   }
-  const historyCoverageDays=Math.max(0,(points[points.length-1].t-points[0].t)/86400);
+  const historyCoverageDays=Math.max(0,(points[points.length-1].t-points[0].t)/DAY);
   const ema=[],alpha=2/(7+1);
   points.forEach((point,i)=>ema[i]=i===0?point.p:alpha*point.p+(1-alpha)*ema[i-1]);
   const indexAtOrBefore=timestamp=>{
@@ -82,23 +82,83 @@ function estimateStockYear(stock){
    return answer;
   };
   const momentumAt=i=>{
-   const k=indexAtOrBefore(points[i].t-7*86400);
+   const k=indexAtOrBefore(points[i].t-7*DAY);
    if(k<0||k>=i||ema[k]<=0||ema[i]<=0)return null;
-   const elapsedDays=(points[i].t-points[k].t)/86400;
+   const elapsedDays=(points[i].t-points[k].t)/DAY;
    if(!Number.isFinite(elapsedDays)||elapsedDays<=0)return null;
-   return Math.pow(ema[i]/ema[k],1/elapsedDays);
+   return Math.log(ema[i]/ema[k])/elapsedDays;
   };
+  const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0;
+  const std=xs=>xs.length?Math.sqrt(mean(xs.map(x=>(x-mean(xs))**2))):0;
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const weekOfMonth=t=>Math.min(4,Math.floor((new Date(t*1000).getUTCDate()-1)/7));
+  const seasonalStats=endIndex=>{
+   const weekday=Array.from({length:7},()=>[]),weekMonth=Array.from({length:5},()=>[]),weekend=[];
+   const daily=[];
+   for(let i=1;i<=endIndex;i++){
+    const elapsed=(points[i].t-points[i-1].t)/DAY;
+    if(elapsed<0.75||elapsed>1.5)continue;
+    const r=Math.log(points[i].p/points[i-1].p);
+    const date=new Date(points[i].t*1000),dow=date.getUTCDay(),wom=weekOfMonth(points[i].t);
+    daily.push(r);weekday[dow].push(r);weekMonth[wom].push(r);
+    if(dow===0||dow===6)weekend.push(r);
+   }
+   const overall=mean(daily),shrink=(values)=>values.length/(values.length+12)*(mean(values)-overall);
+   return {overall,dailyCount:daily.length,weekday,weekend,weekMonth,shrink};
+  };
+  const seasonalReturn=(stats,originTime,days)=>{
+   if(!stats.dailyCount)return {value:0,reliability:0};
+   let total=0,reliability=0,count=0;
+   for(let d=1;d<=days;d++){
+    const t=originTime+d*DAY,date=new Date(t*1000),dow=date.getUTCDay(),wom=weekOfMonth(t);
+    const isWeekend=dow===0||dow===6;
+    const dayValues=stats.weekday[dow],periodValues=isWeekend?stats.weekend:stats.daily;
+    const weekValues=stats.weekMonth[wom];
+    const dayEffect=stats.shrink(dayValues);
+    const periodEffect=stats.shrink(periodValues);
+    const weekEffect=stats.shrink(weekValues);
+    total+=0.45*dayEffect+0.20*periodEffect+0.35*weekEffect;
+    reliability+=Math.min(1,dayValues.length/12)*0.45+Math.min(1,periodValues.length/20)*0.20+Math.min(1,weekValues.length/12)*0.35;
+    count++;
+   }
+   return {value:total,reliability:count?reliability/count:0};
+  };
+  const contextAt=i=>{
+   const point=points[i],momentum=momentumAt(i)||0,up=momentum>=0;
+   const start=indexAtOrAfter(point.t-365*DAY),window=points.slice(Math.max(0,start),i+1);
+   const high=Math.max(...window.map(x=>x.p)),low=Math.min(...window.map(x=>x.p));
+   const distance=up?(high-point.p)/high:(point.p-low)/low;
+   let trendDays=0;
+   for(let k=i;k>0;k--){
+    const change=Math.sign(points[k].p-points[k-1].p);
+    if(change===(up?1:-1))trendDays++;else break;
+   }
+   const priorIndex=indexAtOrBefore(point.t-7*DAY),priorMomentum=priorIndex>=0?momentumAt(priorIndex):null;
+   const acceleration=priorMomentum===null?0:momentum-priorMomentum;
+   const returns=[];
+   for(let k=Math.max(1,i-29);k<=i;k++){
+    const elapsed=(points[k].t-points[k-1].t)/DAY;
+    if(elapsed>=0.75&&elapsed<=1.5)returns.push(Math.log(points[k].p/points[k-1].p));
+   }
+   const volatility=std(returns);
+   const extremeScore=50+50*clamp(distance/0.15,0,1);
+   const durationScore=100-40*clamp(trendDays/90,0,1);
+   const accelerationScore=acceleration>=0?85:clamp(85+acceleration*1800,35,85);
+   const volatilityScore=100-clamp(volatility*1000,0,50);
+   const score=extremeScore*0.35+durationScore*0.25+accelerationScore*0.25+volatilityScore*0.15;
+   return {score,up,high,low,distance,trendDays,acceleration,volatility};
+  };
+  const r2Score=r2=>r2===null||!Number.isFinite(r2)?0:r2<=0?0:r2>=0.75?100:r2>=0.5?80:r2>=0.25?60:r2>=0.1?40:20;
+  const confidenceLabel=s=>s>=90?'Very High':s>=80?'High':s>=65?'Medium':s>=50?'Low':'Very Low';
   const currentMomentum=momentumAt(points.length-1);
-  if(!currentMomentum){
+  if(currentMomentum===null){
    const forecasts={};horizons.forEach(d=>forecasts[d]=unavailable('Not enough observations separated by at least seven days'));
    return {...unavailable('Not enough observations separated by at least seven days'),forecasts,points:points.length,observations:observations.length,historyCoverageDays:Math.round(historyCoverageDays)};
   }
-  const forecasts={};
+  const currentContext=contextAt(points.length-1),forecasts={};
   horizons.forEach(days=>{
-   const errors=[];
-   const horizonSeconds=days*86400,usedPairs=new Set();
-   // Test every available non-overlapping horizon cycle, not an arbitrary fixed seven.
-   // Reserve seven days at the start for the EMA momentum warm-up.
+   const baselineErrors=[],seasonalErrors=[],baselineActual=[],baselinePredicted=[],seasonalActual=[],seasonalPredicted=[];
+   const horizonSeconds=days*DAY,usedPairs=new Set();
    const cyclesAvailable=Math.max(0,Math.floor((historyCoverageDays-7)/days));
    for(let step=cyclesAvailable;step>=1;step--){
     const originTarget=points[points.length-1].t-step*horizonSeconds;
@@ -106,26 +166,45 @@ function estimateStockYear(stock){
     const i=indexAtOrBefore(originTarget),j=indexAtOrAfter(targetTime);
     if(i<0||j<0||j<=i)continue;
     const pairKey=i+':'+j;if(usedPairs.has(pairKey))continue;usedPairs.add(pairKey);
-    const momentum=momentumAt(i);if(!momentum)continue;
-    const predicted=points[i].p*Math.pow(momentum,days),actual=points[j].p;
-    if(!Number.isFinite(predicted)||predicted<=0||!Number.isFinite(actual)||actual<=0)continue;
-    errors.push(Math.abs(predicted-actual)/actual*100);
+    const momentum=momentumAt(i);if(momentum===null)continue;
+    const baselineLogReturn=momentum*days,actualLogReturn=Math.log(points[j].p/points[i].p);
+    const stats=seasonalStats(i),seasonal=seasonalReturn(stats,points[i].t,days);
+    const seasonalLogReturn=baselineLogReturn+seasonal.value;
+    const baselinePct=(Math.exp(baselineLogReturn)-1)*100,seasonalPct=(Math.exp(seasonalLogReturn)-1)*100,actualPct=(Math.exp(actualLogReturn)-1)*100;
+    baselineErrors.push(Math.abs(baselinePct-actualPct)/Math.max(0.0001,Math.abs(actualPct)||1)*100);
+    seasonalErrors.push(Math.abs(seasonalPct-actualPct)/Math.max(0.0001,Math.abs(actualPct)||1)*100);
+    baselineActual.push(actualLogReturn);baselinePredicted.push(baselineLogReturn);
+    seasonalActual.push(actualLogReturn);seasonalPredicted.push(seasonalLogReturn);
    }
-   const pairs=errors.length;
-   const errorPct=pairs?errors.reduce((sum,value)=>sum+value,0)/pairs:null;
-   const errorVariance=pairs?errors.reduce((sum,value)=>sum+Math.pow(value-errorPct,2),0)/pairs:null;
-   const errorStdDev=errorVariance===null?null:Math.sqrt(errorVariance);
+   const calcR2=(actual,predicted)=>{
+    if(actual.length<2)return null;
+    const avg=mean(actual),ssTot=actual.reduce((s,v)=>s+(v-avg)**2,0),ssRes=actual.reduce((s,v,i)=>s+(v-predicted[i])**2,0);
+    return ssTot>0?1-ssRes/ssTot:null;
+   };
+   const baselineR2=calcR2(baselineActual,baselinePredicted),seasonalR2=calcR2(seasonalActual,seasonalPredicted);
+   const baselineMae=mean(baselineErrors),seasonalMae=mean(seasonalErrors),pairs=baselineErrors.length;
+   const useSeasonal=pairs>=8&&seasonalMae<baselineMae*0.99&&(seasonalR2===null||baselineR2===null||seasonalR2>=baselineR2-0.03);
+   const errors=useSeasonal?seasonalErrors:baselineErrors,r2=useSeasonal?seasonalR2:baselineR2;
+   const errorPct=errors.length?mean(errors):null,errorStdDev=std(errors);
    const errorScore=errorPct===null?0:errorPct<=2?100:errorPct<=4?85:errorPct<=7?65:errorPct<=12?40:errorPct<=20?20:0;
-   const stabilityScore=errorStdDev===null?0:errorStdDev<=1?100:errorStdDev<=2?85:errorStdDev<=4?65:errorStdDev<=8?40:errorStdDev<=12?20:0;
-   // Cycle count is horizon-specific: roughly 30 cycles represent a strong sample.
+   const stabilityScore=errorPct===null?0:errorStdDev<=1?100:errorStdDev<=2?85:errorStdDev<=4?65:errorStdDev<=8?40:errorStdDev<=12?20:0;
    const cycleScore=Math.min(1,pairs/30)*100;
-   const confidenceScore=errorScore*0.4+stabilityScore*0.3+cycleScore*0.3;
-   const confidence=confidenceScore>=90?'Very High':confidenceScore>=80?'High':confidenceScore>=65?'Medium':confidenceScore>=50?'Low':'Very Low';
-   const raw=(Math.pow(currentMomentum,days)-1)*100;
+   const stats=seasonalStats(points.length-1),seasonal=seasonalReturn(stats,points[points.length-1].t,days);
+   const rawLog=currentMomentum*days,adjustedLog=rawLog+(useSeasonal?seasonal.value:0);
+   const raw=(Math.exp(adjustedLog)-1)*100;
+   const seasonalAlignment=Math.sign(seasonal.value)===Math.sign(rawLog)?1:Math.sign(seasonal.value)===0?0:-1;
+   const seasonalStrength=clamp(Math.abs(seasonal.value)*1000,0,1);
+   const seasonalityScore=50+30*seasonalAlignment*seasonalStrength*seasonal.reliability;
+   const contextScore=currentContext.score;
+   const confidenceScore=errorScore*0.20+r2Score(r2)*0.15+stabilityScore*0.15+cycleScore*0.10+contextScore*0.20+seasonalityScore*0.20;
+   const confidence=confidenceLabel(confidenceScore);
    const direction=Math.abs(raw)<0.45?'sideways':raw>0?'up':'down';
-   forecasts[days]={direction,confidence,confidenceScore:Math.round(confidenceScore),estimated:Math.max(-30,Math.min(30,raw)),days,errorPct,errorStdDev,pairs,cyclesAvailable,points:points.length,historyCoverageDays:Math.round(historyCoverageDays),backtestWindowDays:cyclesAvailable*days};
+   // A negative out-of-sample R² or very high error prevents an unjustifiably strong label.
+   const guardedScore=(r2!==null&&r2<0)||errorPct>20?Math.min(confidenceScore,49):confidenceScore;
+   const finalConfidence=confidenceLabel(guardedScore);
+   forecasts[days]={direction,confidence:finalConfidence,confidenceScore:Math.round(guardedScore),estimated:clamp(raw,-30,30),days,errorPct,errorStdDev,r2:r2===null?null:Number(r2.toFixed(4)),baselineR2:baselineR2===null?null:Number(baselineR2.toFixed(4)),seasonalR2:seasonalR2===null?null:Number(seasonalR2.toFixed(4)),pairs,cyclesAvailable,points:points.length,historyCoverageDays:Math.round(historyCoverageDays),backtestWindowDays:cyclesAvailable*days,model:useSeasonal?'EMA + momentum + seasonal adjustment':'EMA + momentum',contextScore:Math.round(contextScore),seasonalityScore:Math.round(seasonalityScore),seasonalAdjustmentPct:Number(((Math.exp(seasonal.value)-1)*100).toFixed(3)),trendDays:currentContext.trendDays,distanceToRelevantExtremePct:Number((currentContext.distance*100).toFixed(2)),volatility:Number((currentContext.volatility*100).toFixed(3))};
   });
-  return {...forecasts[7],forecasts,points:points.length,observations:observations.length,historyCoverageDays:Math.round(historyCoverageDays),reason:'One-year Torn API history aggregated into daily medians; EMA(7) plus momentum. Backtest tests all available non-overlapping cycles per horizon, with a seven-day momentum warm-up. Confidence combines MAPE (40%), error dispersion (30%) and the number of tested cycles (30%).'};
+  return {...forecasts[7],forecasts,points:points.length,observations:observations.length,historyCoverageDays:Math.round(historyCoverageDays),reason:'One-year Torn API history aggregated into daily medians. Baseline: EMA(7)+momentum. Seasonal adjustment tests weekday, weekday/weekend and week-of-month effects using only data available at each backtest origin; it is retained only when it improves out-of-sample error without materially degrading R². Confidence combines MAPE (20%), out-of-sample R² (15%), error stability (15%), cycles (10%), market context (20%) and seasonality (20%).'};
 }
 function renderStockForecast(f,horizon='7',currentPrice=null){
  if(!f)return '<small class="muted">Forecast: calculating…</small>';
