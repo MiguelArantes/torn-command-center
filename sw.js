@@ -1,5 +1,5 @@
-const CACHE_NAME = "torn-command-center-v110";
-const APP_SHELL = ["./", "./index.html", "./css/main.css", "./js/app.js", "./manifest.webmanifest", "./icons/tcc-192.png"];
+const CACHE_NAME = "torn-command-center-v111";
+const APP_SHELL = ["./","./index.html","./css/main.css","./js/core/state.js","./js/features/notifications.js","./js/background/storage.js","./js/background/diagnostics.js","./js/background/monitoring.js","./js/core/runtime.js","./js/features/travel-status.js","./js/features/resources.js","./js/services/torn/client.js","./js/core/session.js","./js/features/city.js","./js/services/torn/legacy-bazaar.js","./js/features/market.js","./js/services/weav3r/client.js","./js/features/market-bazaar.js","./js/features/inventory.js","./js/features/chain.js","./js/features/faction.js","./js/features/travel-profile.js","./js/services/travel-stock.js","./js/features/travel-opportunities.js","./js/features/targets.js","./js/services/ffscouter/client.js","./js/services/tornstats/spy.js","./js/features/target-details.js","./js/core/technical.js","./js/features/calendar.js","./js/features/loot-settings.js","./js/services/tornstats/loot.js","./js/features/loot.js","./js/features/racing.js","./js/app.js","./manifest.webmanifest","./icons/tcc-192.png"];
 const BG_DB = "tcc-background-v1";
 const BG_TAG = "tcc-alert-check";
 const TORN_API = "https://api.torn.com/v2";
