@@ -13,6 +13,7 @@ const NOTIFICATION_GROUPS=[
  {title:'💰 Mercado & Bazaar',items:[['market_price','Market price alert'],['market_opportunity','Oportunidade de compra/venda'],['bazaar_sale','Venda no Bazaar'],['bazaar_change','Bazaar listing change'],['cash_increase','Aumento de Cash on Hand']]},
  {title:'✈️ Travel & Players',items:[['travel_arrival_soon','Travel — arrival approaching'],['travel_return','Travel return'],['travel_stock','Overseas stock / opportunity'],['watchlist_online','Watchlist player online'],['watchlist_change','Followed player update']]},
  {title:'🛡 NPC & Loot',items:[['npc_spawn','NPC available'],['loot_ready','Loot available'],['loot_level','New loot level']]},
- {title:'🏁 Racing',items:[['race_finished','Race finished']]}
+ {title:'🏁 Racing',items:[['race_finished','Race finished']]},
+ {title:'📜 Torn Events',items:[['torn_event','New event in Torn Event Log']]}
 ];
 let notificationPrefs=Object.assign(Object.fromEntries(NOTIFICATION_GROUPS.flatMap(g=>g.items.map(([id])=>[id,true]))),readJSON('tcc_notification_prefs',{}));
