@@ -1,5 +1,5 @@
-async function updateBackgroundSyncInterval(){try{const reg=await navigator.serviceWorker?.getRegistration('./');if(!reg?.periodicSync)return;const tags=await reg.periodicSync.getTags();if(!tags.includes(TCC_BG_TAG))return;const seconds=Math.max(5,Math.min(86400,Math.floor(Number(alarmMonitorPrefs.eventsIntervalSeconds)||30)));await reg.periodicSync.register(TCC_BG_TAG,{minInterval:seconds*1000});await recordTccLog('info','Periodic background sync interval updated',{requestedSeconds:seconds});}catch(e){await recordTccLog('warn','Could not update background sync interval',{message:e.message});}}
 'use strict';
+async function updateBackgroundSyncInterval(){try{const reg=await navigator.serviceWorker?.getRegistration('./');if(!reg?.periodicSync)return;const tags=await reg.periodicSync.getTags();if(!tags.includes(TCC_BG_TAG))return;const seconds=Math.max(5,Math.min(86400,Math.floor(Number(alarmMonitorPrefs.eventsIntervalSeconds)||30)));await reg.periodicSync.register(TCC_BG_TAG,{minInterval:seconds*1000});await recordTccLog('info','Periodic background sync interval updated',{requestedSeconds:seconds});}catch(e){await recordTccLog('warn','Could not update background sync interval',{message:e.message});}}
 async function updateBackgroundStatus(){
  refreshTccLogs();
  const summary=$('backgroundSyncStatus'),list=$('backgroundSystemChecks');
