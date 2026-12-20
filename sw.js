@@ -1,4 +1,4 @@
-const CACHE_NAME = "torn-command-center-v108";
+const CACHE_NAME = "torn-command-center-v109";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/tcc-192.png"];
 const BG_DB = "tcc-background-v1";
 const BG_TAG = "tcc-alert-check";
@@ -101,11 +101,22 @@ async function backgroundCheck() {
   if(!cfg || !cfg.key || cfg.monitor?.enabled===false) { await logEvent('warn','Verificação ignorada: configuração ou monitorização desativada',{hasConfig:!!cfg,hasKey:!!cfg?.key,monitorEnabled:cfg?.monitor?.enabled}); return; }
   if(typeof navigator!=="undefined" && navigator.onLine===false) { await logEvent('warn','Verificação ignorada: dispositivo offline',{}); return; }
   const prefs=cfg.notifications||{},monitor=cfg.monitor||{},states=(await bgGet("alarm-states"))||{};
-  const jobs=await Promise.allSettled([torn("/user/bars",cfg.key),torn("/user/cooldowns",cfg.key),torn("/user/money",cfg.key),torn("/user/races",cfg.key,{limit:100}),torn("/faction/wars",cfg.key)]);
-  const [barsResult,cooldownsResult,moneyResult,racesResult,warsResult]=jobs;
-  const endpointNames=['/user/bars','/user/cooldowns','/user/money','/user/races','/faction/wars'];
-  for(let i=0;i<jobs.length;i++){const j=jobs[i];await logEvent(j.status==='fulfilled'?'success':'error','Consulta Torn '+endpointNames[i],j.status==='fulfilled'?{status:'ok'}:{status:'error',message:j.reason?.message||'Erro desconhecido'});}
-  if(barsResult.status==="fulfilled") {
+  const now=Date.now(),chainWatch=cfg.chainWatch||{},watchOn=chainWatch.enabled===true;
+  async function due(name,interval){const last=Number(await bgGet("poll-"+name))||0;if(now-last<interval)return false;await bgSet("poll-"+name,now);return true;}
+  const specs=[
+    {name:"bars",path:"/user/bars",interval:30000,always:true},
+    {name:"cooldowns",path:"/user/cooldowns",interval:30000,always:true},
+    {name:"money",path:"/user/money",interval:30000,always:true},
+    {name:"races",path:"/user/races",interval:1800000,params:{limit:100}},
+    {name:"wars",path:"/faction/wars",interval:watchOn?30000:3600000},
+    {name:"chain",path:"/faction/chain",interval:30000,enabled:watchOn}
+  ];
+  const dueSpecs=[];
+  for(const spec of specs)if(spec.always||(spec.enabled!==false&&await due(spec.name,spec.interval)))dueSpecs.push(spec);
+  const jobs=await Promise.allSettled(dueSpecs.map(spec=>torn(spec.path,cfg.key,spec.params||{})));
+  const results={};for(let i=0;i<dueSpecs.length;i++){const spec=dueSpecs[i],j=jobs[i];results[spec.name]=j;await logEvent(j.status==='fulfilled'?'success':'error','Consulta Torn '+spec.path,j.status==='fulfilled'?{status:'ok',schedule:spec.interval/1000+'s'}:{status:'error',message:j.reason?.message||'Erro desconhecido'});}
+  const barsResult=results.bars,cooldownsResult=results.cooldowns,moneyResult=results.money,racesResult=results.races,warsResult=results.wars,chainResult=results.chain;
+  if(barsResult?.status==="fulfilled") {
     const raw=barsResult.value, bars=raw.bars||raw;
     for(const k of ["energy","nerve","happy"]) {
       const b=bars[k]; if(!b) continue;
@@ -127,7 +138,7 @@ async function backgroundCheck() {
       }
     }
   }
-  if(cooldownsResult.status==="fulfilled") {
+  if(cooldownsResult?.status==="fulfilled") {
     const raw=cooldownsResult.value, cd=raw.cooldowns||raw;
     for(const k of ["drug","medical","booster"]) {
       if(cd[k]===undefined||cd[k]===null) continue;
@@ -144,7 +155,7 @@ async function backgroundCheck() {
       states[sk]=active;
     }
   }
-  if(moneyResult.status==="fulfilled") {
+  if(moneyResult?.status==="fulfilled") {
     const raw=moneyResult.value,m=raw.money||raw,cash=num(m.wallet??m.money_onhand??m.cash_onhand??m.onhand);
     if(Number.isFinite(cash)) {
       const previous=await bgGet("cash-last");
@@ -153,7 +164,7 @@ async function backgroundCheck() {
       await bgSet("cash-last",cash);
     }
   }
-  if(racesResult.status==="fulfilled") {
+  if(racesResult?.status==="fulfilled") {
     const raw=racesResult.value;
     const races=raw.races||raw.user?.races||raw.data?.races||(Array.isArray(raw)?raw:[]);
     const finished=[];
@@ -177,7 +188,8 @@ async function backgroundCheck() {
       await notify("race_finished","🏁 Race finished",result||"Your race has finished. Open TCC to see the result.",prefs);
     }
   }
-  const rankedWar=warsResult.status==="fulfilled"?(warsResult.value.wars?.ranked??null):null;
+  const rankedWar=warsResult?.status==="fulfilled"?(warsResult.value.wars?.ranked??null):null;
+  if(chainResult?.status==="fulfilled"){const raw=chainResult.value,chain=raw.chain??raw.faction?.chain??null;await logEvent("info","Chain Watch state checked",chain?{enabled:true,chainId:chain.id??null,remainingSeconds:Number(chain.timeout)||0}:{enabled:true,active:false});}
   const warStart=rankedWar&&Number(rankedWar.start)>0?Number(rankedWar.start)*1000:null;
   await logEvent("info","Estado da guerra avaliado",rankedWar?{warId:rankedWar.war_id,start:warStart?new Date(warStart).toISOString():null,hasStart:!!warStart}:{rankedWar:false});
   if(warStart) {
