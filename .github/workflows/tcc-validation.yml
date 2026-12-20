@@ -57,8 +57,7 @@ jobs:
             js/services/tornstats/loot.js \
             js/features/loot.js \
             js/features/racing.js \
-            js/app.js
-          > /tmp/tcc-ordered.js
+            js/app.js > /tmp/tcc-ordered.js
           node --check /tmp/tcc-ordered.js
       - name: Validate PWA shell and local assets
         run: |
@@ -67,13 +66,13 @@ jobs:
           const html = fs.readFileSync('index.html', 'utf8');
           const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
           const sw = fs.readFileSync('sw.js', 'utf8');
-          const scripts = [...html.matchAll(/<script\\s+src=["']\\.\\/([^"']+)["']\\s*>\\s*<\\/script>/g)].map(m => m[1]);
+          const scripts = [...html.matchAll(/<script\s+src=["']\.\/([^"']+)["']\s*>\s*<\/script>/g)].map(m => m[1]);
           if (scripts.length !== 32) throw new Error('Unexpected script count: ' + scripts.length);
           for (const path of scripts) if (!fs.existsSync(path)) throw new Error('Missing script: ' + path);
-          if (/<style\\b/i.test(html)) throw new Error('Inline stylesheet remains in index.html');
+          if (/<style\b/i.test(html)) throw new Error('Inline stylesheet remains in index.html');
           if (!html.includes('./css/main.css')) throw new Error('External stylesheet reference missing');
           if (manifest.scope !== './' || manifest.start_url !== './') throw new Error('PWA scope/start_url changed');
-          const shellMatch = sw.match(/const APP_SHELL = (\\[[^;]+\\]);/);
+          const shellMatch = sw.match(/const APP_SHELL = (\[[^;]+\]);/);
           if (!shellMatch) throw new Error('Service Worker app shell not found');
           for (const path of JSON.parse(shellMatch[1])) {
             if (path.startsWith('./') && !fs.existsSync(path.slice(2)) && path !== './') throw new Error('Missing precached asset: ' + path);
