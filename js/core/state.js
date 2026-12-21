@@ -3,6 +3,8 @@ const API='https://api.torn.com/v2';
 let key=localStorage.getItem('tcc_api_key')||'';
 let cache={stocks:null,userStocks:null,stockForecasts:{},inventory:[],inventoryRaw:null,bazaar:null,itemmarket:null,publicBazaar:{},marketLoading:{},marketErrors:{},itemCatalog:null,chain:null,faction:null,travel:null,travelStocks:null,travelStockRows:[],bars:null,profile:null,money:null};
 let keyRejected=false;
+const TCC_BANNED_PLAYER_IDS=new Set(['1169571']);
+let tccAccessGranted=false;
 const readJSON=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(k)||'')}catch{return fallback}};
 let local={watchlist:readJSON('tcc_watchlist',[]),targets:readJSON('tcc_targets',[])};
 let targetSearchCache={};
