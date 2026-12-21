@@ -14,6 +14,7 @@ const tornResponseCache=new Map(),tornInflight=new Map();
 function clearTornResponseCache(){tornResponseCache.clear();tornInflight.clear();}
 async function api(path,params={},options={}){
  if(!key)throw Error('Configura a API Key em Technical.');
+ if(!tccAccessGranted&&!(path==='/user/basic'&&options.accessCheck===true))throw Error('Access verification required.');
  const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=='')u.searchParams.set(k,String(v))});
  const ttl=Number(options.ttl??TORN_CACHE_TTL[path]??0),cacheKey=key+'|'+path+'|'+JSON.stringify(Object.entries(params).filter(([,v])=>v!==undefined&&v!==null&&v!=='').sort(([a],[b])=>a.localeCompare(b)));
  if(!options.force&&ttl>0){const hit=tornResponseCache.get(cacheKey);if(hit&&Date.now()-hit.at<ttl)return hit.data;const pending=tornInflight.get(cacheKey);if(pending)return pending;}
