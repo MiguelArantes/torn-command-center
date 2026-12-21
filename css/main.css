@@ -127,3 +127,8 @@ nav button .ico{flex:0 0 22px}
 @media(max-width:380px){nav button{min-width:64px;max-width:76px;padding:8px 4px;font-size:10px}}
 @media(min-width:520px){#bazaar .inv-row{grid-template-columns:minmax(0,1fr) auto;align-items:center}#bazaar .inv-main{grid-column:auto}#bazaar .inv-counts{width:auto;justify-content:flex-end}}
 .refresh-btn{min-width:112px;white-space:nowrap}
+
+/* Access verification: expose no application UI until the Torn player ID is confirmed. */
+body.auth-pending> :not(#authGate){display:none!important}
+#authGate{display:none}
+body.auth-pending #authGate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg);color:var(--muted);font-size:14px;letter-spacing:.04em}
