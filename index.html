@@ -6,7 +6,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Torn Command Center</title>
 <link rel="stylesheet" href="./css/main.css"></head>
-<body>
+<body class="auth-pending">
+<div id="authGate" role="status" aria-live="polite"><span>Loading…</span></div>
 <header><div><div class="brand">TORN <span>COMMAND CENTER</span></div><div class="sub">Your personal Torn City dashboard</div></div><div class="row"><button id="installAppBtn" type="button" onclick="installApp()" style="display:none;padding:7px 9px;font-size:11px">＋ Install</button><span id="connection" class="pill">Disconnected</span></div></header>
 <div id="toast"></div>
 <main>

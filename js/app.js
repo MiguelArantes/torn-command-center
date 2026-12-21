@@ -4,6 +4,6 @@ renderNotificationSettings();loadAlarmMonitorSettings();refreshTccLogs();renderW
 setEventRange(90);
 startTravelCountdown();
 loadExternalApis();
-if(key){$('apiKey').value=key;connect()}else updateModuleStatus();if($('ffKey'))$('ffKey').value=externalApis.ffKey||'';if($('ffStatus'))$('ffStatus').textContent=externalApis.ffKey?'Key FFScouter guardada localmente.':'No FFScouter key configured.';renderWatch();renderTargets();
-if('serviceWorker'in navigator)window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();await syncBackgroundConfig();await updateBackgroundStatus()}catch(e){console.warn('PWA update check failed',e)}});
+if(key){$('apiKey').value=key;connect()}else{tccAccessGranted=false;document.body.classList.remove('auth-pending');updateModuleStatus();}if($('ffKey'))$('ffKey').value=externalApis.ffKey||'';if($('ffStatus'))$('ffStatus').textContent=externalApis.ffKey?'Key FFScouter guardada localmente.':'No FFScouter key configured.';renderWatch();renderTargets();
+if('serviceWorker'in navigator)window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();await updateBackgroundStatus()}catch(e){console.warn('PWA update check failed',e)}});
 
