@@ -113,7 +113,9 @@ async function loadEventLogSummary(regex,force){
  const category=parseLogCategories(cats).find(x=>regex.test(x.title));
  if(!category)return {count:0};
  const logs=await api('/user/log',{cat:category.id,limit:100});
- return {count:normalizeLogRows(logs).length};
+ const entries=normalizeLogRows(logs);let itemCount=0,totalValue=0,pricedItems=0;
+ entries.forEach(entry=>extractLogItems(entry).forEach(item=>{const qty=item.qty||1,price=Number(cityFindItems[item.itemId]?.marketValue)||0;itemCount+=qty;if(price>0){totalValue+=price*qty;pricedItems+=qty}}));
+ return {count:entries.length,itemCount,totalValue,pricedItems};
 }
 async function loadEventInsights(force=false){
  if(eventInsightsLoaded&&!force)return;
@@ -124,14 +126,15 @@ async function loadEventInsights(force=false){
  const results=await Promise.all(jobs.map(async ([name,path])=>({name,path,data:await safe(path,{},force?{force:true}:{})})));
  const byName=Object.fromEntries(results.map(x=>[x.name,x]));
  const christmas=byName['Christmas Town'],halloween=byName['Trick or Treat'];
+ if(!Object.keys(cityFindItems).length)await loadCityFindCatalog(force);
  const easterLogs=await loadEventLogSummary(/easter|egg hunt/i,force).catch(e=>({error:e.message}));
  const npcLogs=await loadEventLogSummary(/npc|loot/i,force).catch(e=>({error:e.message}));
  const blackFridayLogs=await loadEventLogSummary(/black friday/i,force).catch(e=>({error:e.message}));
  const html=[
-  eventCard('Easter Eggs','🥚',null,easterLogs.error||(!easterLogs.count?'No matching Easter Egg Hunt logs found.':null),easterLogs.count?easterLogs.count+' logged entries':'Torn user logs'),
-  eventCard('Seasonal NPCs','🎭',null,npcLogs.error||(!npcLogs.count?'No matching NPC / loot logs found.':null),npcLogs.count?npcLogs.count+' logged entries':'Torn user logs'),
+  eventCard('Easter Eggs','🥚',easterLogs,easterLogs.error||(!easterLogs.count?'No matching Easter Egg Hunt logs found.':null),easterLogs.count?easterLogs.count+' log entries · '+easterLogs.itemCount+' eggs/items · '+cityFindMoney(easterLogs.totalValue)+' current value':'Torn user logs'),
+  eventCard('Seasonal NPCs','🎭',npcLogs,npcLogs.error||(!npcLogs.count?'No matching NPC / loot logs found.':null),npcLogs.count?npcLogs.count+' log entries · '+npcLogs.itemCount+' items · '+cityFindMoney(npcLogs.totalValue)+' current value':'Torn user logs'),
   eventCard('Christmas Town','❄️',christmas.data,christmas.data?._error,'user/christmastown'),
-  eventCard('Black Friday','🛍️',null,blackFridayLogs.error||(!blackFridayLogs.count?'No dedicated Black Friday data exposed by the API.':null),blackFridayLogs.count?blackFridayLogs.count+' matching log entries':'Torn user logs'),
+  eventCard('Black Friday','🛍️',blackFridayLogs,blackFridayLogs.error||(!blackFridayLogs.count?'No dedicated Black Friday data exposed by the API.':null),blackFridayLogs.count?blackFridayLogs.count+' log entries · '+blackFridayLogs.itemCount+' items · '+cityFindMoney(blackFridayLogs.totalValue)+' current value':'Torn user logs'),
   eventCard('Trick or Treat','👻',halloween.data,halloween.data?._error,'user/halloween')
  ];
  grid.innerHTML=html.join('');status.textContent='Torn API · '+new Date().toLocaleTimeString('en-GB');eventInsightsLoaded=true;
