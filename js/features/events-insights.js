@@ -9,7 +9,7 @@ let cityFindItems={},cityFindLogCategory=null;
 
 function apiRoot(payload){return payload?.data&&typeof payload.data==='object'?payload.data:payload}
 function rowsFrom(payload,keys){const root=apiRoot(payload);for(const key of keys){const value=root?.[key];if(Array.isArray(value))return value;if(value&&typeof value==='object')return Object.entries(value).map(([id,row])=>typeof row==='string'?{id,title:row}:{id,...(row||{})})}return []}
-function cityFindMoney(value){if(value===null||value===undefined||value==='')return 'Price unavailable';const n=Number(value);return Number.isFinite(n)&&n>0?'
+function cityFindMoney(value){if(value===null||value===undefined||value==='')return 'Price unavailable';const n=Number(value);return Number.isFinite(n)&&n>0?'$'+Math.round(n).toLocaleString('en-US'):'Price unavailable'}
 function cityFindEscape(value){return esc(String(value??''))}
 function parseLogCategories(payload){return rowsFrom(payload,['logcategories','log_categories','categories']).map(x=>({id:String(x.id??x.value??''),title:String(x.title??x.name??'')})).filter(x=>x.id&&x.title)}
 function extractLogItems(entry){
@@ -33,7 +33,7 @@ async function loadCityFindCatalog(force=false){
  cityFindItems=map;return map;
 }
 async function loadCityFindMarketPrices(force=false){
- const ids=[...new Set(cityFindRows.map(row=>String(row.itemId)))].filter(id=>/^\\d+$/.test(id));
+ const ids=[...new Set(cityFindRows.map(row=>String(row.itemId)))].filter(id=>/^\d+$/.test(id));
  let next=0,updated=0;
  const workers=Array.from({length:Math.min(4,ids.length)},async()=>{
   while(next<ids.length){
