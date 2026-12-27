@@ -51,8 +51,7 @@ async function loadCityFinds(force=false){
  if(!key){status.textContent='Connect a Torn API key with user:log, torn:logcategories and torn:items access.';return}
  cityFindsBusy=true;status.textContent='Syncing City Finds from Torn API…';
  try{
-  if(force){cityFindRows=[];cityFindCursor=null;saveCityFindHistory()}
-  if(!Object.keys(cityFindItems).length)await loadCityFindCatalog(force);
+  if(!Object.keys(cityFindItems).length||force)await loadCityFindCatalog(force);
   if(!cityFindLogCategory)await resolveCityFindCategory(force);
   let pages=0,added=0,hasMore=true;
   const seen=new Set(cityFindRows.map(x=>String(x.logId)));
