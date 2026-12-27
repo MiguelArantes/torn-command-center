@@ -90,13 +90,9 @@ function renderCityFinds(){
  const days=Number.isFinite(firstTs)?Math.max(1,Math.ceil((Date.now()/1000-firstTs)/86400)):0;
  const rarest=Object.values(counts).filter(x=>x.circulation>0).sort((a,b)=>a.circulation-b.circulation)[0];
  const common=Object.values(counts).sort((a,b)=>b.qty-a.qty)[0];
- const perDay=days?totalValue/days:0,perItem=totalItems?totalValue/totalItems:0;
  summary.innerHTML=[
   ['Days tracked',days?days.toLocaleString('en-US'):'—','Since first logged find'],
-  ['Items found',totalItems.toLocaleString('en-US'),'Across '+cityFindRows.length.toLocaleString('en-US')+' log entries'],
-  ['Current total value',cityFindMoney(totalValue),'Using current market values'],
-  ['Average / day',days?cityFindMoney(perDay):'—','Current value ÷ days tracked'],
-  ['Average / item',totalItems?cityFindMoney(perItem):'—','Current value ÷ items found']
+  ['Items found',totalItems.toLocaleString('en-US'),'Across '+cityFindRows.length.toLocaleString('en-US')+' log entries']
  ].map(x=>'<div class="card"><div class="klabel">'+x[0]+'</div><div class="kpi">'+x[1]+'</div><div class="tiny">'+x[2]+'</div></div>').join('');
  $('cityFindsRarest').innerHTML=rarest?'<div class="item"><strong>'+cityFindEscape(rarest.name)+'</strong><small>'+rarest.circulation.toLocaleString('en-US')+' in circulation · '+rarest.qty.toLocaleString('en-US')+' found · '+cityFindMoney(rarest.value)+'/item</small></div>':'<div class="empty">Circulation data is not available for the found items.</div>';
  $('cityFindsCommon').innerHTML=common?'<div class="item"><strong>'+cityFindEscape(common.name)+'</strong><small>'+common.qty.toLocaleString('en-US')+' found · '+cityFindMoney(common.value)+'/item</small></div>':'<div class="empty">No City Finds have been imported yet.</div>';
