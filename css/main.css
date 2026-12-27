@@ -127,3 +127,18 @@ nav button .ico{flex:0 0 22px}
 @media(max-width:380px){nav button{min-width:64px;max-width:76px;padding:8px 4px;font-size:10px}}
 @media(min-width:520px){#bazaar .inv-row{grid-template-columns:minmax(0,1fr) auto;align-items:center}#bazaar .inv-main{grid-column:auto}#bazaar .inv-counts{width:auto;justify-content:flex-end}}
 .refresh-btn{min-width:112px;white-space:nowrap}
+
+
+/* Compact seasonal rewards: readable on phones, without raw API field dumps. */
+.event-insights-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.event-reward-card{min-width:0;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--panel2,var(--bg))}
+.event-reward-heading{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:15px;line-height:1.25}
+.event-reward-icon{font-size:21px;line-height:1}
+.event-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.event-metric{min-width:0;padding:8px;border-radius:9px;background:rgba(127,127,127,.08)}
+.event-metric span{display:block;color:var(--muted);font-size:11px;line-height:1.25}
+.event-metric strong{display:block;margin-top:3px;color:var(--green);font-size:18px;font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.event-reward-footnote,.event-no-data{font-size:11px;line-height:1.4;color:var(--muted)}
+.event-reward-footnote{margin-top:9px}
+@media(max-width:600px){.event-insights-grid{grid-template-columns:minmax(0,1fr)}.event-reward-card{padding:12px}.event-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.event-metric strong{font-size:17px}}
+@media(min-width:601px) and (max-width:850px){.event-insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
