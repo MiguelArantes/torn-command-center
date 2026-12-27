@@ -151,9 +151,9 @@ async function loadEventInsights(force=false){
  const halloweenMetrics=halloween._error?[]:eventMetricEntries(halloween,'halloween');
  const easterMetrics=easter.error?[]:[{label:'Activity records',value:easter.count}].filter(x=>x.value>0);
  grid.innerHTML=[
-  renderSeasonalCard('Easter Eggs','🥚',easterMetrics,easter.error||'Based on your Easter Egg Hunt logs'),
-  renderSeasonalCard('Christmas Town','❄️',christmasMetrics,christmas._error?'Torn API data unavailable':'Your event progress'),
-  renderSeasonalCard('Trick or Treat','👻',halloweenMetrics,halloween._error?'Torn API data unavailable':'Your event progress')
+  renderSeasonalCard('Easter Eggs','🥚',easterMetrics),
+  renderSeasonalCard('Christmas Town','❄️',christmasMetrics),
+  renderSeasonalCard('Trick or Treat','👻',halloweenMetrics)
  ].join('');
  status.textContent='Updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
  eventInsightsLoaded=true;
