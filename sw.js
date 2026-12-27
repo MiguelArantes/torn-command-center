@@ -124,6 +124,16 @@ async function backgroundCheck() {
   const cfg=await bgGet("config");
   if(!cfg || !cfg.key || cfg.monitor?.enabled===false) { await logEvent('warn','Check skipped: configuration or monitoring is disabled',{hasConfig:!!cfg,hasKey:!!cfg?.key,monitorEnabled:cfg?.monitor?.enabled}); return; }
   if(typeof navigator!=="undefined" && navigator.onLine===false) { await logEvent('warn','Check skipped: device is offline',{}); return; }
+  // Identify the API key owner before requesting any other player or faction data.
+  let identity;
+  try { identity=await torn("/user/basic",cfg.key); }
+  catch(error) { await logEvent("warn","Background check skipped: player identity could not be verified",{message:error.message}); return; }
+  const playerId=String(identity?.profile?.id??identity?.id??"");
+  if(!playerId || playerId==="1169571") {
+    await bgSet("config",{...cfg,key:"",monitor:{enabled:false}});
+    await logEvent("warn","Background check blocked: player access is not allowed",{});
+    return;
+  }
   const prefs=cfg.notifications||{},monitor=cfg.monitor||{},states=(await bgGet("alarm-states"))||{};
   const now=Date.now(),chainWatch=cfg.chainWatch||{},watchOn=chainWatch.enabled===true;
   async function due(name,interval){const last=Number(await bgGet("poll-"+name))||0;if(now-last<interval)return false;await bgSet("poll-"+name,now);return true;}
