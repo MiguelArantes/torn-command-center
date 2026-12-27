@@ -190,12 +190,10 @@
  <div class="topline"><div><h1>Events Torn</h1><div class="muted">Upcoming Events, em lista simples</div></div><button class="primary refresh-btn" onclick="loadTornEvents(true);loadEventInsights(true)">↻ Refresh</button></div>
  <div class="card" style="margin-bottom:12px">
   <div class="row" style="justify-content:space-between;align-items:center"><strong>Seasonal rewards</strong><span id="eventInsightsStatus" class="tiny">Waiting for API…</span></div>
-  <div id="eventInsightsGrid" class="grid" style="margin-top:10px">
-   <div class="card"><strong>🥚 Easter Eggs</strong><div class="tiny">Waiting for API data.</div></div>
-   <div class="card"><strong>🎭 Seasonal NPCs</strong><div class="tiny">Waiting for API data.</div></div>
-   <div class="card"><strong>❄️ Christmas Town</strong><div class="tiny">Waiting for API data.</div></div>
-   <div class="card"><strong>🛍️ Black Friday</strong><div class="tiny">Waiting for API data.</div></div>
-   <div class="card"><strong>👻 Trick or Treat</strong><div class="tiny">Waiting for API data.</div></div>
+  <div id="eventInsightsGrid" class="event-insights-grid" style="margin-top:10px">
+   <article class="event-reward-card"><div class="event-reward-heading"><span class="event-reward-icon">🥚</span><strong>Easter Eggs</strong></div><div class="event-no-data">Waiting for event data…</div></article>
+   <article class="event-reward-card"><div class="event-reward-heading"><span class="event-reward-icon">❄️</span><strong>Christmas Town</strong></div><div class="event-no-data">Waiting for event data…</div></article>
+   <article class="event-reward-card"><div class="event-reward-heading"><span class="event-reward-icon">👻</span><strong>Trick or Treat</strong></div><div class="event-no-data">Waiting for event data…</div></article>
   </div>
  </div>
  <div class="card">
