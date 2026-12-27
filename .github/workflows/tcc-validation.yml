@@ -23,6 +23,7 @@ jobs:
         run: |
           find js -type f -name '*.js' -print0 | xargs -0 -n1 node --check
           node --check sw.js
+          node --check js/features/events-insights.js
       - name: Check ordered classic-script bundle
         run: |
           cat \
@@ -53,6 +54,7 @@ jobs:
             js/features/target-details.js \
             js/core/technical.js \
             js/features/calendar.js \
+            js/features/events-insights.js \
             js/features/loot-settings.js \
             js/services/tornstats/loot.js \
             js/features/loot.js \
@@ -67,7 +69,7 @@ jobs:
           const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
           const sw = fs.readFileSync('sw.js', 'utf8');
           const scripts = [...html.matchAll(/<script\s+src=["']\.\/([^"']+)["']\s*>\s*<\/script>/g)].map(m => m[1]);
-          if (scripts.length !== 32) throw new Error('Unexpected script count: ' + scripts.length);
+          if (scripts.length !== 33) throw new Error('Unexpected script count: ' + scripts.length);
           for (const path of scripts) if (!fs.existsSync(path)) throw new Error('Missing script: ' + path);
           if (/<style\b/i.test(html)) throw new Error('Inline stylesheet remains in index.html');
           if (!html.includes('./css/main.css')) throw new Error('External stylesheet reference missing');
