@@ -26,7 +26,8 @@
  <div class="topline"><div><h1>City & Shops</h1><div class="muted">City shop stock</div></div><button class="primary refresh-btn" onclick="loadCity(true)">↻ Refresh</button></div>
  <div class="notice" style="margin-top:10px">City Shops — shop stock (public data from the official API).</div>
  <div class="card" style="margin-top:10px"><div class="city-shop-picker"><div class="city-shop-picker-title">Shops</div><div id="cityShopChecks" class="city-shop-strip"><div class="empty">Load shop stock to choose shops.</div></div></div><div class="row" style="margin-top:12px"><input id="cityFilter" placeholder="Search available products..." oninput="renderCity()"></div><div id="cityData" class="list" style="margin-top:10px"><div class="empty">Choose a shop to view available products.</div></div></div>
-<section id="cityfinds" class="section">
+
+
  <div class="row" style="justify-content:space-between;align-items:center;margin-top:16px"><div><h2 style="margin:0">City Finds</h2><div class="muted tiny">Your collected items and current market value</div></div><button class="primary refresh-btn" onclick="loadCityFinds(true)">↻ Sync</button></div>
  <div class="tiny muted" style="margin-top:6px">Automatically imported from Torn logs. Values use current market prices.</div>
  <div id="cityFindsStatus" class="tiny" style="margin:10px 0">Waiting for API data…</div>
@@ -34,7 +35,7 @@
  <div class="card" style="margin-top:12px"><h2>Rarest finds</h2><div id="cityFindsRarest" class="list"><div class="empty">No data yet.</div></div></div>
  <div class="card" style="margin-top:12px"><h2>Most common finds</h2><div id="cityFindsCommon" class="list"><div class="empty">No data yet.</div></div></div>
  <div class="card" style="margin-top:12px"><h2>Recent finds</h2><div id="cityFindsRecent" class="list"><div class="empty">No data yet.</div></div></div>
-</section>
+
 </section>
 
 <section id="market" class="section">
