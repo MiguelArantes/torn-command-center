@@ -185,7 +185,7 @@
 <div id="racingTracks" class="racing-view" style="display:none"><div class="card"><h2>Race Tracks</h2><div id="racingTracksList" class="list"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><label style="flex:1">Track<select id="racingTrackSelect" onchange="loadRacingRecords()"></select></label><label style="flex:1">Car class<select id="racingRecordClass" onchange="loadRacingRecords()"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select></label></div><div id="racingRecordsList" class="list"></div></div></div>
 <div class="notice" style="margin-top:10px">Race registration and car upgrades cannot be performed through the read-only Torn API. Open Torn to join a race or manage cars.</div></section>
 <section id="calendar" class="section">
- <div class="topline"><div><h1>Events Torn</h1><div class="muted">Upcoming Events, em lista simples</div></div><button class="primary refresh-btn" onclick="loadTornEvents(true)">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Events Torn</h1><div class="muted">Upcoming Events, em lista simples</div></div><button class="primary refresh-btn" onclick="loadTornEvents(true);loadEventInsights(true)">↻ Refresh</button></div>
  <div class="card" style="margin-bottom:12px">
   <div class="row" style="justify-content:space-between;align-items:center"><strong>Seasonal rewards</strong><span id="eventInsightsStatus" class="tiny">Waiting for API…</span></div>
   <div id="eventInsightsGrid" class="grid" style="margin-top:10px">
