@@ -27,6 +27,15 @@
  <div class="notice" style="margin-top:10px">City Shops — shop stock (public data from the official API).</div>
  <div class="card" style="margin-top:10px"><div class="city-shop-picker"><div class="city-shop-picker-title">Shops</div><div id="cityShopChecks" class="city-shop-strip"><div class="empty">Load shop stock to choose shops.</div></div></div><div class="row" style="margin-top:12px"><input id="cityFilter" placeholder="Search available products..." oninput="renderCity()"></div><div id="cityData" class="list" style="margin-top:10px"><div class="empty">Choose a shop to view available products.</div></div></div>
 </section>
+<section id="cityfinds" class="section">
+ <div class="topline"><div><h1>City Finds</h1><div class="muted">Your collected city items and their current market value</div></div><button class="primary refresh-btn" onclick="loadCityFinds(true)">↻ Sync</button></div>
+ <div class="notice">Automatically imported from your Torn City Finds logs. Values use current Torn market values, not historical sale prices. The first sync may take several API requests to build your history.</div>
+ <div id="cityFindsStatus" class="tiny" style="margin:10px 0">Waiting for API data…</div>
+ <div id="cityFindsSummary" class="grid" style="margin-top:10px"><div class="card wide"><div class="empty">Open this tab to sync your finds.</div></div></div>
+ <div class="card" style="margin-top:12px"><h2>Rarest finds</h2><div id="cityFindsRarest" class="list"><div class="empty">No data yet.</div></div></div>
+ <div class="card" style="margin-top:12px"><h2>Most common finds</h2><div id="cityFindsCommon" class="list"><div class="empty">No data yet.</div></div></div>
+ <div class="card" style="margin-top:12px"><h2>Recent finds</h2><div id="cityFindsRecent" class="list"><div class="empty">No data yet.</div></div></div>
+</section>
 <section id="market" class="section">
  <div class="topline"><div><h1>Market & Trading</h1><div class="muted">Prices, bazaar and opportunities</div></div><button class="primary refresh-btn" onclick="loadMarket(true)">↻ Refresh</button></div>
  <div class="grid">
@@ -177,6 +186,16 @@
 <div class="notice" style="margin-top:10px">Race registration and car upgrades cannot be performed through the read-only Torn API. Open Torn to join a race or manage cars.</div></section>
 <section id="calendar" class="section">
  <div class="topline"><div><h1>Events Torn</h1><div class="muted">Upcoming Events, em lista simples</div></div><button class="primary refresh-btn" onclick="loadTornEvents(true)">↻ Refresh</button></div>
+ <div class="card" style="margin-bottom:12px">
+  <div class="row" style="justify-content:space-between;align-items:center"><strong>Seasonal rewards</strong><span id="eventInsightsStatus" class="tiny">Waiting for API…</span></div>
+  <div id="eventInsightsGrid" class="grid" style="margin-top:10px">
+   <div class="card"><strong>🥚 Easter Eggs</strong><div class="tiny">Waiting for API data.</div></div>
+   <div class="card"><strong>🎭 Seasonal NPCs</strong><div class="tiny">Waiting for API data.</div></div>
+   <div class="card"><strong>❄️ Christmas Town</strong><div class="tiny">Waiting for API data.</div></div>
+   <div class="card"><strong>🛍️ Black Friday</strong><div class="tiny">Waiting for API data.</div></div>
+   <div class="card"><strong>👻 Trick or Treat</strong><div class="tiny">Waiting for API data.</div></div>
+  </div>
+ </div>
  <div class="card">
   <div class="row" style="gap:10px;flex-wrap:wrap">
    <div style="flex:1;min-width:130px"><label for="eventsFrom">De</label><input id="eventsFrom" type="date" onchange="renderTornEvents()"></div>
@@ -291,6 +310,7 @@
 <nav>
  <button class="active" data-tab="home" onclick="showTab('home')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9"/><path d="M9 21v-7h6v7"/></svg>Home</button>
  <button data-tab="city" onclick="showTab('city')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/></svg>City</button>
+ <button data-tab="cityfinds" onclick="showTab('cityfinds')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Finds</button>
  <button data-tab="market" onclick="showTab('market')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5-5h-15L3 9Z"/><path d="M5 9v11h14V9M9 20v-6h6v6"/><path d="M3 9c0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0"/></svg>Market</button>
  <button data-tab="stocks" onclick="showTab('stocks')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m6 15 4-4 3 2 6-7"/><path d="M15 6h4v4"/></svg>Stocks</button>
  <button data-tab="inventory" onclick="showTab('inventory')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="15" rx="2"/><path d="M9 6V4a3 3 0 0 1 6 0v2M4 11h16"/></svg>Items</button>
@@ -331,6 +351,7 @@
 <script src="./js/features/target-details.js"></script>
 <script src="./js/core/technical.js"></script>
 <script src="./js/features/calendar.js"></script>
+<script src="./js/features/events-insights.js"></script>
 <script src="./js/features/loot-settings.js"></script>
 <script src="./js/services/tornstats/loot.js"></script>
 <script src="./js/features/loot.js"></script>
