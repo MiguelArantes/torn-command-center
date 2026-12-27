@@ -8,7 +8,7 @@ let cityFindCursor=readJSON(CITY_FINDS_CURSOR,null);
 let cityFindItems={},cityFindLogCategory=null;
 
 function apiRoot(payload){return payload?.data&&typeof payload.data==='object'?payload.data:payload}
-function rowsFrom(payload,keys){const root=apiRoot(payload);for(const key of keys){const value=root?.[key];if(Array.isArray(value))return value;if(value&&typeof value==='object')return Object.entries(value).map(([id,row])=>({id,...(row||{})}))}return []}
+function rowsFrom(payload,keys){const root=apiRoot(payload);for(const key of keys){const value=root?.[key];if(Array.isArray(value))return value;if(value&&typeof value==='object')return Object.entries(value).map(([id,row])=>typeof row==='string'?{id,title:row}:{id,...(row||{})})}return []}
 function cityFindMoney(value){const n=Number(value);return Number.isFinite(n)?'$'+Math.round(n).toLocaleString('en-US'):'—'}
 function cityFindEscape(value){return esc(String(value??''))}
 function parseLogCategories(payload){return rowsFrom(payload,['logcategories','log_categories','categories']).map(x=>({id:String(x.id??x.value??''),title:String(x.title??x.name??'')})).filter(x=>x.id&&x.title)}
@@ -53,7 +53,7 @@ async function loadCityFinds(force=false){
  try{
   if(!Object.keys(cityFindItems).length||force)await loadCityFindCatalog(force);
   if(!cityFindLogCategory)await resolveCityFindCategory(force);
-  let pages=0,added=0,hasMore=true;
+  let pages=0,added=0,hasMore=true;const wasComplete=!!cityFindCursor?.complete;
   const seen=new Set(cityFindRows.map(x=>String(x.logId)));
   while(pages<20&&hasMore){
    const entries=await fetchCityFindLogPage(cityFindCursor?.to||null);pages++;
@@ -69,7 +69,8 @@ async function loadCityFinds(force=false){
     items.forEach(item=>cityFindRows.push({logId,timestamp:ts,itemId:item.itemId,qty:item.qty}));
     added++;
    }
-   if(!pageOldest||entries.length<100){hasMore=false;cityFindCursor={to:null,complete:true}}
+   if(wasComplete){hasMore=false;cityFindCursor={to:null,complete:true}}
+   else if(!pageOldest||entries.length<100){hasMore=false;cityFindCursor={to:null,complete:true}}
    else cityFindCursor={to:Math.max(0,pageOldest-1),complete:false};
    saveCityFindHistory();
   }
