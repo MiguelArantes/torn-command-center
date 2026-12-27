@@ -38,11 +38,12 @@ async function resolveCityFindCategory(force=false){
  if(!match)throw Error('Could not identify the City Finds log category in Torn API.');
  cityFindLogCategory=match.id;return match.id;
 }
-async function fetchCityFindLogPage(to){
+async function fetchCityFindLogPage(cursor){
  const params={cat:cityFindLogCategory,limit:100};
- if(to)params.to=to;
- const d=await api('/user/log',params);
- return normalizeLogRows(d);
+ if(cursor?.nanostamp)params.nanostamp=cursor.nanostamp;
+ else if(cursor?.to)params.to=cursor.to;
+ const d=await api('/user/log',params),root=apiRoot(d);
+ return {entries:normalizeLogRows(d),nanostamp:root?._metadata?.nanostamp||null};
 }
 async function loadCityFinds(force=false){
  if(cityFindsBusy)return;
@@ -56,8 +57,8 @@ async function loadCityFinds(force=false){
   let pages=0,added=0,hasMore=true;const wasComplete=!!cityFindCursor?.complete;
   const seen=new Set(cityFindRows.map(x=>String(x.logId)));
   while(pages<20&&hasMore){
-   const entries=await fetchCityFindLogPage(cityFindCursor?.to||null);pages++;
-   if(!entries.length){hasMore=false;cityFindCursor={to:null,complete:true};break}
+   const page=await fetchCityFindLogPage(cityFindCursor);const entries=page.entries;pages++;
+   if(!entries.length){hasMore=false;cityFindCursor={to:null,nanostamp:null,complete:true};break}
    let pageOldest=Infinity;
    for(const entry of entries){
     const ts=Number(entry.timestamp)||0;if(ts>0)pageOldest=Math.min(pageOldest,ts);
@@ -69,9 +70,11 @@ async function loadCityFinds(force=false){
     items.forEach(item=>cityFindRows.push({logId,timestamp:ts,itemId:item.itemId,qty:item.qty}));
     added++;
    }
-   if(wasComplete){hasMore=false;cityFindCursor={to:null,complete:true}}
-   else if(!pageOldest||entries.length<100){hasMore=false;cityFindCursor={to:null,complete:true}}
-   else cityFindCursor={to:Math.max(0,pageOldest-1),complete:false};
+   if(wasComplete){hasMore=false;cityFindCursor={to:null,nanostamp:null,complete:true}}
+   else if(entries.length<100){hasMore=false;cityFindCursor={to:null,nanostamp:null,complete:true}}
+   else if(page.nanostamp)cityFindCursor={to:null,nanostamp:page.nanostamp,complete:false}
+   else if(pageOldest!==Infinity)cityFindCursor={to:Math.max(0,pageOldest-1),nanostamp:null,complete:false}
+   else {hasMore=false;cityFindCursor={to:null,nanostamp:null,complete:true}}
    saveCityFindHistory();
   }
   cityFindsLoaded=true;renderCityFinds();
