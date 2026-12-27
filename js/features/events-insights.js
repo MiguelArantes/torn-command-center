@@ -102,44 +102,63 @@ function renderCityFinds(){
  $('cityFindsCommon').innerHTML=common?'<div class="item"><strong>'+cityFindEscape(common.name)+'</strong><small>'+common.qty.toLocaleString('en-US')+' found · '+cityFindMoney(common.value)+'/item</small></div>':'<div class="empty">No City Finds have been imported yet.</div>';
  $('cityFindsRecent').innerHTML=cityFindRows.slice().sort((a,b)=>b.timestamp-a.timestamp).slice(0,12).map(row=>{const item=cityFindItems[row.itemId]||{name:'Item #'+row.itemId,marketValue:0};return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+cityFindEscape(item.name)+'</strong><span class="pill">× '+row.qty+'</span></div><small>'+new Date(row.timestamp*1000).toLocaleString('en-GB')+' · '+cityFindMoney(item.marketValue*row.qty)+'</small></div>'}).join('')||'<div class="empty">No recent finds.</div>';
 }
-function eventValueLines(payload){
- const root=apiRoot(payload),out=[];
- const visit=(obj,prefix='',depth=0)=>{if(!obj||typeof obj!=='object'||depth>2)return;Object.entries(obj).forEach(([k,v])=>{if(v==null)return;const label=(prefix?prefix+' · ':'')+k.replace(/_/g,' ');if(typeof v==='number'||typeof v==='string'||typeof v==='boolean')out.push(label+': '+String(v));else if(Array.isArray(v))out.push(label+': '+v.length+' entries');else visit(v,label,depth+1)})};
- visit(root);return out.slice(0,8);
+function eventMetricEntries(payload,type){
+ const root=apiRoot(payload),found=[];
+ const aliases={
+  coupons:'Coupons',bucks:'Bucks',bronze:'Bronze keys',silver:'Silver keys',golden:'Golden keys',
+  hats:'Hats',ornaments:'Ornaments','snow globes':'Snow globes',snow_globes:'Snow globes',
+  current:'Treats available',total:'Treats collected',basket_upgrades:'Basket upgrades'
+ };
+ const wanted=type==='christmas'
+  ?new Set(['coupons','bucks','bronze','silver','golden','hats','ornaments','snow globes','snow_globes'])
+  :new Set(['current','total','basket_upgrades']);
+ const visit=(obj,path=[],depth=0)=>{
+  if(!obj||typeof obj!=='object'||depth>5)return;
+  if(Array.isArray(obj)){const key=path[path.length-1]||'';if(wanted.has(key.toLowerCase().replace(/_/g,' '))&&obj.length)found.push({label:aliases[key]||key,value:obj.length});return}
+  Object.entries(obj).forEach(([key,value])=>{
+   const normalized=key.toLowerCase().replace(/_/g,' ');
+   if(value&&typeof value==='object')visit(value,[...path,key],depth+1);
+   else if(wanted.has(normalized)&&Number.isFinite(Number(value))){
+    const label=aliases[key]||aliases[normalized]||key;
+    if(!found.some(x=>x.label===label))found.push({label,value:Number(value)});
+   }
+  });
+ };
+ visit(root);
+ return found.filter(x=>x.value>0);
 }
-function eventCard(title,icon,payload,error,source){
- if(error)return '<div class="card"><strong>'+icon+' '+title+'</strong><div class="tiny bad" style="margin-top:6px">'+cityFindEscape(error)+'</div></div>';
- const lines=eventValueLines(payload);
- return '<div class="card"><strong>'+icon+' '+title+'</strong><div class="tiny" style="margin-top:6px">'+(lines.length?lines.map(cityFindEscape).join('<br>'):'API connected; no event progress returned.')+'</div><div class="tiny muted" style="margin-top:6px">'+source+'</div></div>';
+function eventMetricMarkup(metrics){
+ if(!metrics.length)return '<div class="event-no-data">No reward progress available.</div>';
+ return '<div class="event-metrics">'+metrics.map(x=>'<div class="event-metric"><span>'+cityFindEscape(x.label)+'</span><strong>'+Number(x.value).toLocaleString('en-US')+'</strong></div>').join('')+'</div>';
+}
+function renderSeasonalCard(title,icon,metrics,footnote=''){
+ return '<article class="event-reward-card"><div class="event-reward-heading"><span class="event-reward-icon">'+icon+'</span><strong>'+title+'</strong></div>'+eventMetricMarkup(metrics)+(footnote?'<div class="event-reward-footnote">'+cityFindEscape(footnote)+'</div>':'')+'</article>';
 }
 async function loadEventLogSummary(regex,force){
  const cats=await api('/torn/logcategories',{},force?{force:true}:{});
  const category=parseLogCategories(cats).find(x=>regex.test(x.title));
  if(!category)return {count:0};
  const logs=await api('/user/log',{cat:category.id,limit:100});
- const entries=normalizeLogRows(logs);let itemCount=0,totalValue=0,pricedItems=0;
- entries.forEach(entry=>extractLogItems(entry).forEach(item=>{const qty=item.qty||1,price=Number(cityFindItems[item.itemId]?.marketValue)||0;itemCount+=qty;if(price>0){totalValue+=price*qty;pricedItems+=qty}}));
- return {count:entries.length,itemCount,totalValue,pricedItems};
+ return {count:normalizeLogRows(logs).length};
 }
 async function loadEventInsights(force=false){
  if(eventInsightsLoaded&&!force)return;
  const status=$('eventInsightsStatus'),grid=$('eventInsightsGrid');if(!status||!grid)return;
  if(!key){status.textContent='API key required';return}
- status.textContent='Reading event data from Torn API…';
- const jobs=[['Christmas Town','/user/christmastown'],['Trick or Treat','/user/halloween'],['Christmas catalogue','/torn/christmastown'],['Halloween catalogue','/torn/halloween']];
- const results=await Promise.all(jobs.map(async ([name,path])=>({name,path,data:await safe(path,{},force?{force:true}:{})})));
- const byName=Object.fromEntries(results.map(x=>[x.name,x]));
- const christmas=byName['Christmas Town'],halloween=byName['Trick or Treat'];
- if(!Object.keys(cityFindItems).length)await loadCityFindCatalog(force);
- const easterLogs=await loadEventLogSummary(/easter|egg hunt/i,force).catch(e=>({error:e.message}));
- const npcLogs=await loadEventLogSummary(/npc|loot/i,force).catch(e=>({error:e.message}));
- const blackFridayLogs=await loadEventLogSummary(/black friday/i,force).catch(e=>({error:e.message}));
- const html=[
-  eventCard('Easter Eggs','🥚',easterLogs,easterLogs.error||(!easterLogs.count?'No matching Easter Egg Hunt logs found.':null),easterLogs.count?easterLogs.count+' log entries · '+easterLogs.itemCount+' eggs/items · '+cityFindMoney(easterLogs.totalValue)+' current value':'Torn user logs'),
-  eventCard('Seasonal NPCs','🎭',npcLogs,npcLogs.error||(!npcLogs.count?'No matching NPC / loot logs found.':null),npcLogs.count?npcLogs.count+' log entries · '+npcLogs.itemCount+' items · '+cityFindMoney(npcLogs.totalValue)+' current value':'Torn user logs'),
-  eventCard('Christmas Town','❄️',christmas.data,christmas.data?._error,'user/christmastown'),
-  eventCard('Black Friday','🛍️',blackFridayLogs,blackFridayLogs.error||(!blackFridayLogs.count?'No dedicated Black Friday data exposed by the API.':null),blackFridayLogs.count?blackFridayLogs.count+' log entries · '+blackFridayLogs.itemCount+' items · '+cityFindMoney(blackFridayLogs.totalValue)+' current value':'Torn user logs'),
-  eventCard('Trick or Treat','👻',halloween.data,halloween.data?._error,'user/halloween')
- ];
- grid.innerHTML=html.join('');status.textContent='Torn API · '+new Date().toLocaleTimeString('en-GB');eventInsightsLoaded=true;
+ status.textContent='Updating…';
+ const [christmas,halloween,easter]=await Promise.all([
+  safe('/user/christmastown',{},force?{force:true}:{}),
+  safe('/user/halloween',{},force?{force:true}:{}),
+  loadEventLogSummary(/easter|egg hunt/i,force).catch(e=>({error:e.message}))
+ ]);
+ const christmasMetrics=christmas._error?[]:eventMetricEntries(christmas,'christmas');
+ const halloweenMetrics=halloween._error?[]:eventMetricEntries(halloween,'halloween');
+ const easterMetrics=easter.error?[]:[{label:'Activity records',value:easter.count}].filter(x=>x.value>0);
+ grid.innerHTML=[
+  renderSeasonalCard('Easter Eggs','🥚',easterMetrics,easter.error||'Based on your Easter Egg Hunt logs'),
+  renderSeasonalCard('Christmas Town','❄️',christmasMetrics,christmas._error?'Torn API data unavailable':'Your event progress'),
+  renderSeasonalCard('Trick or Treat','👻',halloweenMetrics,halloween._error?'Torn API data unavailable':'Your event progress')
+ ].join('');
+ status.textContent='Updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+ eventInsightsLoaded=true;
 }
