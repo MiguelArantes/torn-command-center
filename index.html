@@ -27,7 +27,7 @@
  <div id="cityFindsSummary" class="grid" style="margin-top:10px"><div class="card wide"><div class="empty">No finds recorded yet.</div></div></div>
  <div class="card" style="margin-top:12px"><h2>Rarest finds</h2><div id="cityFindsRarest" class="list"><div class="empty">No data yet.</div></div></div>
  <div class="card" style="margin-top:12px"><h2>Most common finds</h2><div id="cityFindsCommon" class="list"><div class="empty">No data yet.</div></div></div>
- <div class="card" style="margin-top:12px"><h2>Recent finds</h2><div id="cityFindsRecent" class="list"><div class="empty">No data yet.</div></div></div>
+ <details class="card city-finds-recent" style="margin-top:12px"><summary><h2 style="display:inline;margin:0">Recent finds</h2></summary><div id="cityFindsRecent" class="list" style="margin-top:12px"><div class="empty">No data yet.</div></div></details>
 
 
  <div class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">City Shops</h2><button class="primary refresh-btn" onclick="loadCity(true)">↻ Refresh</button></div><div class="city-shop-picker" style="margin-top:14px"><div id="cityShopChecks" class="city-shop-strip"><div class="empty">Choose a shop to view available products.</div></div></div><div class="row" style="margin-top:12px"><input id="cityFilter" placeholder="Search available products..." oninput="renderCity()"></div><div id="cityData" class="list" style="margin-top:10px"><div class="empty">Choose a shop to view available products.</div></div></div>
