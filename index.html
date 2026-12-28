@@ -2,7 +2,7 @@
 <html lang="en-US">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="tcc-app-version" content="v126"><meta name="theme-color" content="#10151f"><meta name="description" content="Your personal dashboard for Torn City">
+<meta name="tcc-app-version" content="v127"><meta name="theme-color" content="#10151f"><meta name="description" content="Your personal dashboard for Torn City">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Torn Command Center</title>
 <link rel="stylesheet" href="./css/main.css"></head>
@@ -140,17 +140,16 @@
 </section>
 
 <section id="targets" class="section">
- <div class="topline"><div><h1>Target Intelligence</h1><div class="muted">Mug and War targets</div></div><button class="primary refresh-btn" onclick="refreshAllTargetIntel()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Target Intelligence</h1><div class="muted">Mug, War and Bounty targets</div></div><button class="primary refresh-btn" onclick="refreshAllTargetIntel()">↻ Refresh</button></div>
  <div class="tiny" id="targetCapacity" style="margin:4px 0 10px">0 / 25 followed players</div>
  <div class="notice">Priorities are triage classifications, not probabilities of success. We do not infer carried cash. Stats count as spy/estimate data only when the source and date are recorded.</div>
- <div class="card" style="margin-top:12px"><h2>Search Players</h2><div class="row"><input id="targetSearchName" placeholder="Player name in Torn"><button class="primary" onclick="searchTargets()">Search</button></div><div class="tiny" style="margin-top:7px">Official Torn public search (up to 25 results). Add the player directly to Mug Targets, War Targets, or both.</div><div id="targetSearchResults" class="list" style="margin-top:8px"></div></div>
+ <div class="card" style="margin-top:12px"><h2>Search Players</h2><div class="row"><input id="targetSearchName" placeholder="Player name in Torn"><button class="primary" onclick="searchTargets()">Search</button></div><div class="tiny" style="margin-top:7px">Official Torn public search (up to 25 results). Choose Mug, War and/or Bounty when adding the player.</div><div id="targetSearchResults" class="list" style="margin-top:8px"></div></div>
  <div class="card" style="margin-top:12px">
   <h2>Add Target</h2>
   <div class="grid">
    <div><label>Player ID</label><input id="targetId" inputmode="numeric" placeholder="Ex.: 123456"></div>
    <div><label>Name (optional)</label><input id="targetName" placeholder="Name in Torn"></div>
-   <div><label>Mug Priority</label><select id="targetMug"><option value="0">Unranked</option><option value="1">1 — Low</option><option value="2">2 — Moderate</option><option value="3">3 — Medium</option><option value="4">4 — High</option><option value="5">5 — Very High</option></select></div>
-   <div><label>War Priority</label><select id="targetWar"><option value="0">Unranked</option><option value="1">1 — Low</option><option value="2">2 — Moderate</option><option value="3">3 — Medium</option><option value="4">4 — High</option><option value="5">5 — Very High</option></select></div>
+   <div class="wide" style="grid-column:1/-1"><label>Add to</label><div class="toolbar" style="gap:8px;margin-top:6px"><button type="button" id="targetMugBtn" aria-pressed="false" onclick="toggleTargetType('mug')">🎭 Mug</button><button type="button" id="targetWarBtn" aria-pressed="false" onclick="toggleTargetType('war')">⚔️ War</button><button type="button" id="targetBountyBtn" aria-pressed="false" onclick="toggleTargetType('bounty')">💰 Bounty</button></div></div>
    <div><label>Battle Stats (optional)</label><input id="targetStats" placeholder="Spy estimate, if known"></div>
    <div><label>Stats Source / Date</label><input id="targetSource" placeholder="e.g. TornStats · 16/12/2026"></div>
    <div class="wide" style="grid-column:1/-1"><label>Notes</label><input id="targetNotes" placeholder="Context, observations, history..."></div>
