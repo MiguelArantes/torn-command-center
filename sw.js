@@ -131,6 +131,7 @@ async function backgroundCheck() {
     {name:"bars",path:"/user/bars",interval:30000,always:true},
     {name:"cooldowns",path:"/user/cooldowns",interval:30000,always:true},
     {name:"money",path:"/user/money",interval:30000,always:true},
+    {name:"cityshops",path:"/torn/cityshops",interval:60000,enabled:((await bgGet("config"))?.cityShopAlerts||[]).some(x=>x.enabled!==false)},
     {name:"races",path:"/user/races",interval:1800000,params:{limit:100}},
     {name:"events",path:"/user/newevents",interval:Math.max(5000,Math.min(86400000,Number(monitor.eventsIntervalSeconds)||30000)),params:{striptags:1,timestamp:Math.floor(now/1000)}},
     {name:"wars",path:"/faction/wars",interval:watchOn?30000:3600000},
@@ -188,6 +189,13 @@ async function backgroundCheck() {
         await notify("cash_increase","Cash on Hand increased","Increased by $"+(cash-Number(previous)).toLocaleString("en-US")+". Balance: $"+cash.toLocaleString("en-US")+".",prefs);
       await bgSet("cash-last",cash);
     }
+  }
+  if(results.cityshops?.status==="fulfilled") {
+    const data=results.cityshops.value,raw=data.cityshops||data.data?.cityshops,shops=Array.isArray(raw)?raw:Object.entries(raw||{}).map(([id,shop])=>({id,...(shop||{})})),alerts=(cfg.cityShopAlerts||[]).filter(x=>x.enabled!==false),found=new Map();
+    for(const shop of shops){const inv=shop.items??shop.inventory??[],items=Array.isArray(inv)?inv:Object.entries(inv||{}).map(([id,it])=>({id,...(it||{})}));for(const item of items){const id=item?.id??item?.item_id;if(id==null)continue;const stockRaw=item.stock?.current??item.stock?.maximum??item.stock??item.amount??item.quantity??item.in_stock??0,stock=Number(stockRaw);if(Number.isFinite(stock)&&stock>0)found.set(String(id),{name:item.name||("Item #"+id),shop:shop.name||("Shop "+shop.id),stock,price:item.price})}}
+    const states=(await bgGet("city-shop-alert-states"))||{};
+    for(const alert of alerts){const id=String(alert.id),match=found.get(id),active=!!match;if(active&&states[id]!==true)await notify("city_shop_item","🏬 City shop item available",match.name+" is available at "+match.shop+" · Stock: "+match.stock+(match.price!=null?" · $"+Number(match.price).toLocaleString("en-US"):""),prefs);states[id]=active}
+    await bgSet("city-shop-alert-states",states);
   }
   if(eventsResult?.status==="fulfilled") {
     const events=normalizeTornEvents(eventsResult.value),claim=await claimTornEventFingerprints(events);
