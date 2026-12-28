@@ -41,7 +41,8 @@ async function loadCityFindMarketPrices(force=false){
    try{
     const data=await fetchWeav3rMarket(id,force);
     const prices=(data.listings||[]).filter(x=>!x.sponsored).map(x=>Number(x.price)).filter(x=>Number.isFinite(x)&&x>0);
-    item.marketValue=prices.length?Math.min(...prices):null;
+    const catalogPrice=Number(item.marketValue);
+    item.marketValue=prices.length?Math.min(...prices):(Number.isFinite(catalogPrice)&&catalogPrice>0?catalogPrice:null);
    }catch(e){item.marketValue=null}
   }
  };
