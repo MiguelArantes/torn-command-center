@@ -2,7 +2,7 @@
 <html lang="en-US">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="tcc-app-version" content="v123"><meta name="theme-color" content="#10151f"><meta name="description" content="Your personal dashboard for Torn City">
+<meta name="tcc-app-version" content="v124"><meta name="theme-color" content="#10151f"><meta name="description" content="Your personal dashboard for Torn City">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Torn Command Center</title>
 <link rel="stylesheet" href="./css/main.css"></head>
@@ -160,6 +160,7 @@
  <div class="row" style="gap:8px;margin:14px 0">
   <button type="button" class="primary" id="mugViewBtn" onclick="setTargetView('mug')">🎭 Mug</button>
   <button type="button" id="warViewBtn" onclick="setTargetView('war')">⚔️ War</button>
+  <button type="button" id="bountiesViewBtn" onclick="setTargetView('bounties')">💰 Bounties</button>
  </div>
  <div id="mugView">
   <div class="card wide" style="margin-top:10px">
@@ -170,6 +171,12 @@
  </div>
  <div id="warView" style="display:none">
   <div class="card wide" style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">War Targets</h2><button type="button" class="primary" onclick="refreshAllTargetIntel()">↻ Refresh</button></div><div id="warTargets" class="list" style="margin-top:8px"></div></div>
+ </div>
+ <div id="bountiesView" style="display:none">
+  <div class="card wide" style="margin-top:10px">
+   <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Bounties</h2><button type="button" class="primary" onclick="loadBountyStats(true)">↻ Refresh</button></div>
+   <div id="bountyStats" class="grid" style="margin-top:10px"><div class="empty">Loading Bounty statistics…</div></div>
+  </div>
  </div>
 </section>
 <section id="loot" class="section">
