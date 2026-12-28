@@ -24,10 +24,15 @@ async function loadMugStats(force=false){
  const best=networth.largest_mug??attacking.largestmug??attacking.largest_mug??root.largestmug??root.largest_mug;
  const hasTotal=total!==undefined&&total!==null;
  const hasBest=best!==undefined&&best!==null;
+ const mugCount=attacking.mugs??attacking.mugged??attacking.attacks_mugged??root.mugs??root.mugged??root.attacks_mugged;
+ const hasCount=mugCount!==undefined&&mugCount!==null&&Number(mugCount)>0;
+ const average=hasCount&&hasTotal?Number(total)/Number(mugCount):null;
  const bestText=hasBest?mugMoney(best):'—';
  const totalText=hasTotal?mugMoney(total):'—';
- box.innerHTML='<div class="data-tile"><div class="klabel">Best Mug</div><div class="kpi">'+bestText+'</div></div><div class="data-tile"><div class="klabel">Total Mugged</div><div class="kpi">'+totalText+'</div></div><div class="tiny" style="grid-column:1/-1">Mug count, success rate and average are not exposed as dedicated personal statistics by the Torn API. They are intentionally not estimated from general attack totals.</div>';
- mugStatsLoaded=hasTotal||hasBest;
+ const countText=hasCount?Number(mugCount).toLocaleString('en-US'):'—';
+ const averageText=average!==null&&Number.isFinite(average)?mugMoney(average):'—';
+ box.innerHTML='<div class="data-tile"><div class="klabel">Best Mug</div><div class="kpi">'+bestText+'</div></div><div class="data-tile"><div class="klabel">Total Mugged</div><div class="kpi">'+totalText+'</div></div><div class="data-tile"><div class="klabel">Mugs</div><div class="kpi">'+countText+'</div></div><div class="data-tile"><div class="klabel">Average per Mug</div><div class="kpi">'+averageText+'</div></div>';
+ mugStatsLoaded=hasTotal||hasBest||hasCount;
 }
 async function searchTargets(){const name=$('targetSearchName').value.trim();if(name.length<2){toast('Enter at least 2 characters of the name.');return}if(!key){toast('Set up your API key first.');return}$('targetSearchResults').innerHTML='<div class="empty">Searching…</div>';const d=await safe('/user/search',{name});if(d._error){$('targetSearchResults').innerHTML='<div class="bad">'+esc(d._error)+'</div>';return}const rows=first(d,['users','data.users','results','data'])||[];const list=Array.isArray(rows)?rows:[];targetSearchCache={};list.forEach(u=>{const id=String(u.id??u.player_id??'');if(/^\d+$/.test(id))targetSearchCache[id]=String(u.name||'')});$('targetSearchResults').innerHTML=list.length?list.map(u=>`<div class="item row"><div style="flex:1"><strong>${esc(u.name||'Player')}</strong><small>ID ${esc(u.id??u.player_id??'—')} · Level ${esc(u.level??'—')} · ${esc(u.status?.description||u.status||'Status not provided')}</small></div><button onclick="prepareTarget('${esc(u.id??u.player_id??'')}')">Adicionar</button></div>`).join(''):'<div class="empty">Sem resultados. Confirma o nome ou tenta uma pesquisa mais curta.</div>'+renderObject(d)}
 function prepareTarget(id){if(!/^\d+$/.test(String(id))){toast('The result does not have a valid ID.');return}$('targetId').value=String(id);$('targetName').value=targetSearchCache[String(id)]||'';$('targetMug').value='0';$('targetWar').value='0';toast('Player added to the form. Choose priorities and save.')}
