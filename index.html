@@ -163,8 +163,8 @@
  </div>
  <div id="mugView">
   <div class="card wide" style="margin-top:10px">
-   <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Mug Report</h2><a class="btnlink primary" href="https://torn.report/mug?from=20191105T132325Z&amp;to=20261228T165204Z&amp;range=alltime" target="_blank" rel="noopener noreferrer">Open full report ↗</a></div>
-   <iframe title="Torn.Report Mug statistics" src="https://torn.report/mug?from=20191105T132325Z&amp;to=20261228T165204Z&amp;range=alltime" loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;height:520px;margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#111"></iframe>
+   <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Mug Statistics</h2><button type="button" onclick="loadMugStats(true)">↻ Refresh</button></div>
+   <div id="mugStats" class="grid" style="margin-top:10px"><div class="empty">Loading Mug statistics…</div></div>
   </div>
   <div class="card wide" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Mug Targets</h2><span id="targetCount" class="pill">0 / 25</span></div><div id="mugTargets" class="list" style="margin-top:8px"></div></div>
  </div>
