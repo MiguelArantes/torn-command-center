@@ -12,13 +12,16 @@ async function loadMugStats(force=false){
  if(!key){box.innerHTML='<div class="empty">Connect your Torn API key to load your Mug statistics.</div>';return}
  mugStatsLoading=true;
  box.innerHTML='<div class="empty">Loading Mug statistics…</div>';
- const d=await safe('/user/personalstats',{cat:'attacking'},{force});
+ const userId=cache.profile?.id;
+ if(!userId){mugStatsLoading=false;box.innerHTML='<div class="empty bad">Could not identify your Torn player ID. Refresh the dashboard and try again.</div>';return}
+ const d=await safe('/user/'+encodeURIComponent(userId)+'/personalstats',{cat:'all'},{force});
  mugStatsLoading=false;
  if(d._error){box.innerHTML='<div class="empty bad">'+esc(d._error)+'</div>';return}
  const root=d.personalstats||d.personal_stats||d.stats||d;
- const stats=root.attacking||root;
- const total=stats.moneymugged!==undefined?stats.moneymugged:stats.money_mugged;
- const best=stats.largestmug!==undefined?stats.largestmug:stats.largest_mug;
+ const attacking=root.attacking||root;
+ const networth=attacking.networth||root.networth||{};
+ const total=networth.money_mugged??attacking.moneymugged??root.moneymugged??attacking.money_mugged;
+ const best=networth.largest_mug??attacking.largestmug??attacking.largest_mug??root.largestmug??root.largest_mug;
  const hasTotal=total!==undefined&&total!==null;
  const hasBest=best!==undefined&&best!==null;
  const bestText=hasBest?mugMoney(best):'—';
