@@ -62,14 +62,13 @@ async function fetchCityFindLogPage(cursor){
 }
 async function loadCityFinds(force=false){
  if(cityFindsBusy)return;
- const status=$('cityFindsStatus'),summary=$('cityFindsSummary');
- if(!status||!summary)return;
- if(!key){status.textContent='Connect a Torn API key with user:log, torn:logcategories and torn:items access.';return}
- cityFindsBusy=true;status.textContent='Syncing City Finds from Torn API…';
+ const summary=$('cityFindsSummary');
+ if(!summary||!key)return;
+ cityFindsBusy=true;
  try{
   if(!Object.keys(cityFindItems).length||force)await loadCityFindCatalog(force);
   if(!cityFindLogCategory)await resolveCityFindCategory(force);
-  let pages=0,added=0,hasMore=true;const wasComplete=!!cityFindCursor?.complete;
+  let pages=0,hasMore=true;const wasComplete=!!cityFindCursor?.complete;
   const seen=new Set(cityFindRows.map(x=>String(x.logId)));
   while(pages<20&&hasMore){
    const page=await fetchCityFindLogPage(cityFindCursor);const entries=page.entries;pages++;
@@ -83,7 +82,6 @@ async function loadCityFinds(force=false){
     const logId=String(entry.id??entry.log_id??(ts+'_'+JSON.stringify(entry.data||{})));
     if(seen.has(logId))continue;seen.add(logId);
     items.forEach(item=>cityFindRows.push({logId,timestamp:ts,itemId:item.itemId,qty:item.qty}));
-    added++;
    }
    if(wasComplete){hasMore=false;cityFindCursor={to:null,nanostamp:null,complete:true}}
    else if(entries.length<100){hasMore=false;cityFindCursor={to:null,nanostamp:null,complete:true}}
@@ -92,32 +90,28 @@ async function loadCityFinds(force=false){
    else {hasMore=false;cityFindCursor={to:null,nanostamp:null,complete:true}}
    saveCityFindHistory();
   }
-  status.textContent='Refreshing current item prices from TornW3B…';
   await loadCityFindMarketPrices(force);
   cityFindsLoaded=true;renderCityFinds();
-  status.textContent=pages+' API page(s) checked · '+added+' new log(s) · '+cityFindRows.length+' item entries'+(cityFindCursor?.complete?' · History complete':' · More history available; sync again to continue');
- }catch(e){status.textContent='City Finds unavailable: '+(e.message||'API error');renderCityFinds()}
+ }catch(e){renderCityFinds()}
  finally{cityFindsBusy=false}
 }
 function renderCityFinds(){
  const summary=$('cityFindsSummary');if(!summary)return;
- const counts={},firstTs=cityFindRows.reduce((m,x)=>Math.min(m,Number(x.timestamp)||m),Infinity);
+ const counts={};
  let totalItems=0;
  cityFindRows.forEach(row=>{const id=String(row.itemId),qty=Math.max(1,Number(row.qty)||1),item=cityFindItems[id]||{name:'Item #'+id,marketValue:null,circulation:0};if(!counts[id])counts[id]={id,name:item.name,qty:0,value:item.marketValue,circulation:item.circulation};counts[id].qty+=qty;totalItems+=qty});
- const now=Math.floor(Date.now()/1000),cutoff=now-30*86400;
+ const cutoff=Math.floor(Date.now()/1000)-30*86400;
  const recentRows=cityFindRows.filter(row=>Number(row.timestamp)>=cutoff);
- let value30=0,priced30=0,unpriced30=0;
- recentRows.forEach(row=>{const item=cityFindItems[String(row.itemId)],qty=Math.max(1,Number(row.qty)||1),price=Number(item?.marketValue);if(Number.isFinite(price)&&price>0){value30+=price*qty;priced30+=qty}else unpriced30+=qty});
- const days=Number.isFinite(firstTs)?Math.max(1,Math.ceil((now-firstTs)/86400)):0;
+ let value30=0;
+ recentRows.forEach(row=>{const item=cityFindItems[String(row.itemId)],qty=Math.max(1,Number(row.qty)||1),price=Number(item?.marketValue);if(Number.isFinite(price)&&price>0)value30+=price*qty});
  const rarest=Object.values(counts).filter(x=>x.circulation>0).sort((a,b)=>a.circulation-b.circulation)[0];
  const common=Object.values(counts).sort((a,b)=>b.qty-a.qty)[0];
  summary.innerHTML=[
-  ['Days tracked',days?days.toLocaleString('en-US'):'—','Since first logged find'],
-  ['Items found',totalItems.toLocaleString('en-US'),'Across '+cityFindRows.length.toLocaleString('en-US')+' log entries'],
-  ['Last 30 days',cityFindMoney(value30),priced30.toLocaleString('en-US')+' items priced · '+unpriced30.toLocaleString('en-US')+' without a market price']
- ].map(x=>'<div class="card"><div class="klabel">'+x[0]+'</div><div class="kpi">'+x[1]+'</div><div class="tiny">'+x[2]+'</div></div>').join('');
- $('cityFindsRarest').innerHTML=rarest?'<div class="item"><strong>'+cityFindEscape(rarest.name)+'</strong><small>'+rarest.circulation.toLocaleString('en-US')+' in circulation · '+rarest.qty.toLocaleString('en-US')+' found · '+cityFindMoney(rarest.value)+'/item</small></div>':'<div class="empty">Circulation data is not available for the found items.</div>';
- $('cityFindsCommon').innerHTML=common?'<div class="item"><strong>'+cityFindEscape(common.name)+'</strong><small>'+common.qty.toLocaleString('en-US')+' found · '+cityFindMoney(common.value)+'/item</small></div>':'<div class="empty">No City Finds have been imported yet.</div>';
+  ['Items found',totalItems.toLocaleString('en-US')],
+  ['Last 30 days',cityFindMoney(value30)]
+ ].map(x=>'<div class="card"><div class="klabel">'+x[0]+'</div><div class="kpi">'+x[1]+'</div></div>').join('');
+ $('cityFindsRarest').innerHTML=rarest?'<div class="item"><strong>'+cityFindEscape(rarest.name)+'</strong><small>'+rarest.circulation.toLocaleString('en-US')+' in circulation · '+rarest.qty.toLocaleString('en-US')+' found · '+cityFindMoney(rarest.value)+'/item</small></div>':'<div class="empty">No finds yet.</div>';
+ $('cityFindsCommon').innerHTML=common?'<div class="item"><strong>'+cityFindEscape(common.name)+'</strong><small>'+common.qty.toLocaleString('en-US')+' found · '+cityFindMoney(common.value)+'/item</small></div>':'<div class="empty">No finds yet.</div>';
  $('cityFindsRecent').innerHTML=cityFindRows.slice().sort((a,b)=>b.timestamp-a.timestamp).slice(0,12).map(row=>{const item=cityFindItems[row.itemId]||{name:'Item #'+row.itemId,marketValue:null};const price=Number(item.marketValue),value=Number.isFinite(price)&&price>0?cityFindMoney(price*row.qty):'Price unavailable';return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+cityFindEscape(item.name)+'</strong><span class="pill">× '+row.qty+'</span></div><small>'+new Date(row.timestamp*1000).toLocaleString('en-GB')+' · '+value+'</small></div>'}).join('')||'<div class="empty">No recent finds.</div>';
 }
 function eventMetricEntries(payload,type){
