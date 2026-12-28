@@ -15,7 +15,8 @@ async function loadMugStats(force=false){
  const d=await safe('/user/personalstats',{cat:'attacking'},{force});
  mugStatsLoading=false;
  if(d._error){box.innerHTML='<div class="empty bad">'+esc(d._error)+'</div>';return}
- const stats=d.personalstats||d.personal_stats||d.stats||d;
+ const root=d.personalstats||d.personal_stats||d.stats||d;
+ const stats=root.attacking||root;
  const total=stats.moneymugged!==undefined?stats.moneymugged:stats.money_mugged;
  const best=stats.largestmug!==undefined?stats.largestmug:stats.largest_mug;
  const hasTotal=total!==undefined&&total!==null;
