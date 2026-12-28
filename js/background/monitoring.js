@@ -31,6 +31,7 @@ async function alarmMonitorTick(){if(!key||alarmMonitorPrefs.enabled===false||al
  tasks.push((async()=>{const b=await safe('/user/bars',{timestamp:stamp});if(!b._error){cache.bars=b.bars||b;buildResourceTimers();evaluateResourceAlerts();await recordTccLog('success','Torn /user/bars query completed',{})}else await recordTccLog('error','Torn API request failed: /user/bars',{message:b._error})})());
  tasks.push((async()=>{const c=await safe('/user/cooldowns',{timestamp:stamp});if(!c._error){cache.cooldowns=c;await recordTccLog('success','Torn /user/cooldowns query completed',{})}else await recordTccLog('error','Torn API request failed: /user/cooldowns',{message:c._error})})());
  tasks.push(checkCashOnHand());
+ if(readJSON('tcc_city_shop_alerts',[]).some(x=>x.enabled!==false)&&apiPollDue('cityshops',60*1000))tasks.push((async()=>{const d=await safe('/torn/cityshops');if(!d._error){cache.city=d;await checkCityShopAlerts(d)}else await recordTccLog('error','City Shops alert check failed',{message:d._error})})());
  if(apiPollDue('races',30*60*1000))tasks.push((async()=>{const races=await safe('/user/races',{limit:100,timestamp:stamp});if(!races._error){await recordTccLog('success','Torn /user/races query completed',{schedule:'30 minutes'});await checkFinishedRaces(races)}else await recordTccLog('error','Torn API request failed: /user/races',{message:races._error})})());
  const warInterval=chainWatchEnabled?30*1000:60*60*1000;
  if(apiPollDue('wars',warInterval))tasks.push(refreshFactionWarSchedule(false));
