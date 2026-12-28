@@ -1,10 +1,21 @@
 'use strict';
 let mugStatsLoaded=false;
 let mugStatsLoading=false;
-function mugMoney(value){
+function mugCompact(value){
  const n=Number(value);
  if(!Number.isFinite(n))return '—';
- return '$'+n.toLocaleString('en-US');
+ const abs=Math.abs(n);
+ const units=[{limit:1e12,suffix:'T'},{limit:1e9,suffix:'B'},{limit:1e6,suffix:'M'},{limit:1e3,suffix:'K'}];
+ const unit=units.find(x=>abs>=x.limit);
+ if(!unit)return Math.round(n).toLocaleString('en-US');
+ const scaled=n/unit.limit;
+ let formatted=scaled.toFixed(scaled>=100?0:scaled>=10?1:2);
+ formatted=formatted.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+ return formatted+unit.suffix;
+}
+function mugMoney(value){
+ const compact=mugCompact(value);
+ return compact==='—'?compact:'$'+compact;
 }
 async function loadMugStats(force=false){
  const box=$('mugStats');
@@ -29,7 +40,7 @@ async function loadMugStats(force=false){
  const average=hasCount&&hasTotal?Number(total)/Number(mugCount):null;
  const bestText=hasBest?mugMoney(best):'—';
  const totalText=hasTotal?mugMoney(total):'—';
- const countText=hasCount?Number(mugCount).toLocaleString('en-US'):'—';
+ const countText=hasCount?mugCompact(mugCount):'—';
  const averageText=average!==null&&Number.isFinite(average)?mugMoney(average):'—';
  box.innerHTML='<div class="data-tile"><div class="klabel">Best Mug</div><div class="kpi">'+bestText+'</div></div><div class="data-tile"><div class="klabel">Total Mugged</div><div class="kpi">'+totalText+'</div></div><div class="data-tile"><div class="klabel">Mugs</div><div class="kpi">'+countText+'</div></div><div class="data-tile"><div class="klabel">Average per Mug</div><div class="kpi">'+averageText+'</div></div>';
  mugStatsLoaded=hasTotal||hasBest||hasCount;
