@@ -9,7 +9,7 @@ let cityFindItems={},cityFindLogCategory=null;
 
 function apiRoot(payload){return payload?.data&&typeof payload.data==='object'?payload.data:payload}
 function rowsFrom(payload,keys){const root=apiRoot(payload);for(const key of keys){const value=root?.[key];if(Array.isArray(value))return value;if(value&&typeof value==='object')return Object.entries(value).map(([id,row])=>typeof row==='string'?{id,title:row}:{id,...(row||{})})}return []}
-function cityFindMoney(value){const n=Number(value);return Number.isFinite(n)&&n>0?'
+function cityFindMoney(value){const n=Number(value);return Number.isFinite(n)&&n>0?'$'+Math.round(n).toLocaleString('en-US'):'Price unavailable'}
 function cityFindEscape(value){return esc(String(value??''))}
 function parseLogCategories(payload){return rowsFrom(payload,['logcategories','log_categories','categories']).map(x=>({id:String(x.id??x.value??''),title:String(x.title??x.name??'')})).filter(x=>x.id&&x.title)}
 function extractLogItems(entry){
