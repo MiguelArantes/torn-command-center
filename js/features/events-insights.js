@@ -9,7 +9,7 @@ let cityFindItems={},cityFindLogCategory=null;
 
 function apiRoot(payload){return payload?.data&&typeof payload.data==='object'?payload.data:payload}
 function rowsFrom(payload,keys){const root=apiRoot(payload);for(const key of keys){const value=root?.[key];if(Array.isArray(value))return value;if(value&&typeof value==='object')return Object.entries(value).map(([id,row])=>typeof row==='string'?{id,title:row}:{id,...(row||{})})}return []}
-function cityFindMoney(value){if(value===null||value===undefined||value==='')return 'Price unavailable';const n=Number(value);return Number.isFinite(n)&&n>0?'$'+Math.round(n).toLocaleString('en-US'):'Price unavailable'}
+function cityFindMoney(value){const n=Number(value);return Number.isFinite(n)?'$'+Math.round(n).toLocaleString('en-US'):'—'}
 function cityFindEscape(value){return esc(String(value??''))}
 function parseLogCategories(payload){return rowsFrom(payload,['logcategories','log_categories','categories']).map(x=>({id:String(x.id??x.value??''),title:String(x.title??x.name??'')})).filter(x=>x.id&&x.title)}
 function extractLogItems(entry){
@@ -29,26 +29,8 @@ function saveCityFindHistory(){localStorage.setItem(CITY_FINDS_STORE,JSON.string
 async function loadCityFindCatalog(force=false){
  const d=await api('/torn/items',{},force?{force:true}:{});
  const items=rowsFrom(d,['items']),map={};
- items.forEach(item=>{const id=String(item.id??item.item_id??'');if(id)map[id]={id,name:item.name||('Item #'+id),marketValue:Number(item.market_value??item.market_price??item.price??0)>0?Number(item.market_value??item.market_price??item.price):null,circulation:Number(item.circulation??item.in_circulation??item.circulation_count??0)||0}});
+ items.forEach(item=>{const id=String(item.id??item.item_id??'');if(id)map[id]={id,name:item.name||('Item #'+id),marketValue:Number(item.market_value??item.market_price??item.price??0)||0,circulation:Number(item.circulation??item.in_circulation??item.circulation_count??0)||0}});
  cityFindItems=map;return map;
-}
-async function loadCityFindMarketPrices(force=false){
- const ids=[...new Set(cityFindRows.map(row=>String(row.itemId)))].filter(id=>/^\d+$/.test(id));
- let next=0,updated=0;
- const workers=Array.from({length:Math.min(4,ids.length)},async()=>{
-  while(next<ids.length){
-   const id=ids[next++],item=cityFindItems[id]||(cityFindItems[id]={id,name:'Item #'+id,circulation:0,marketValue:null});
-   try{
-    if(typeof fetchWeav3rMarket!=='function')continue;
-    const data=await fetchWeav3rMarket(id,force);
-    const prices=(data.listings||[]).filter(row=>!row.sponsored).map(row=>Number(row.price)).filter(price=>Number.isFinite(price)&&price>0);
-    item.marketValue=prices.length?Math.min(...prices):(Number(item.marketValue)>0?Number(item.marketValue):null);
-    if(prices.length)updated++;
-   }catch(error){if(!(Number(item.marketValue)>0))item.marketValue=null}
-  }
- });
- await Promise.all(workers);
- return updated;
 }
 async function resolveCityFindCategory(force=false){
  const d=await api('/torn/logcategories',{},force?{force:true}:{});
@@ -95,7 +77,7 @@ async function loadCityFinds(force=false){
    else {hasMore=false;cityFindCursor={to:null,nanostamp:null,complete:true}}
    saveCityFindHistory();
   }
-  status.textContent='Updating item prices…';await loadCityFindMarketPrices(force);cityFindsLoaded=true;renderCityFinds();
+  cityFindsLoaded=true;renderCityFinds();
   status.textContent=pages+' API page(s) checked · '+added+' new log(s) · '+cityFindRows.length+' item entries'+(cityFindCursor?.complete?' · History complete':' · More history available; sync again to continue');
  }catch(e){status.textContent='City Finds unavailable: '+(e.message||'API error');renderCityFinds()}
  finally{cityFindsBusy=false}
@@ -114,7 +96,7 @@ function renderCityFinds(){
  ].map(x=>'<div class="card"><div class="klabel">'+x[0]+'</div><div class="kpi">'+x[1]+'</div><div class="tiny">'+x[2]+'</div></div>').join('');
  $('cityFindsRarest').innerHTML=rarest?'<div class="item"><strong>'+cityFindEscape(rarest.name)+'</strong><small>'+rarest.circulation.toLocaleString('en-US')+' in circulation · '+rarest.qty.toLocaleString('en-US')+' found · '+cityFindMoney(rarest.value)+'/item</small></div>':'<div class="empty">Circulation data is not available for the found items.</div>';
  $('cityFindsCommon').innerHTML=common?'<div class="item"><strong>'+cityFindEscape(common.name)+'</strong><small>'+common.qty.toLocaleString('en-US')+' found · '+cityFindMoney(common.value)+'/item</small></div>':'<div class="empty">No City Finds have been imported yet.</div>';
- $('cityFindsRecent').innerHTML=cityFindRows.slice().sort((a,b)=>b.timestamp-a.timestamp).slice(0,12).map(row=>{const item=cityFindItems[row.itemId]||{name:'Item #'+row.itemId,marketValue:0};return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+cityFindEscape(item.name)+'</strong><span class="pill">× '+row.qty+'</span></div><small>'+new Date(row.timestamp*1000).toLocaleString('en-GB')+' · '+cityFindMoney(item.marketValue===null||item.marketValue===undefined?null:item.marketValue*row.qty)+'</small></div>'}).join('')||'<div class="empty">No recent finds.</div>';
+ $('cityFindsRecent').innerHTML=cityFindRows.slice().sort((a,b)=>b.timestamp-a.timestamp).slice(0,12).map(row=>{const item=cityFindItems[row.itemId]||{name:'Item #'+row.itemId,marketValue:0};return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+cityFindEscape(item.name)+'</strong><span class="pill">× '+row.qty+'</span></div><small>'+new Date(row.timestamp*1000).toLocaleString('en-GB')+' · '+cityFindMoney(item.marketValue*row.qty)+'</small></div>'}).join('')||'<div class="empty">No recent finds.</div>';
 }
 function eventMetricEntries(payload,type){
  const root=apiRoot(payload),found=[];
