@@ -10,7 +10,7 @@ let cityFindItems={},cityFindLogCategory=null;
 function apiRoot(payload){return payload?.data&&typeof payload.data==='object'?payload.data:payload}
 function rowsFrom(payload,keys){const root=apiRoot(payload);for(const key of keys){const value=root?.[key];if(Array.isArray(value))return value;if(value&&typeof value==='object')return Object.entries(value).map(([id,row])=>typeof row==='string'?{id,title:row}:{id,...(row||{})})}return []}
 function cityFindCompact(value){const n=Number(value);if(!Number.isFinite(n))return '—';const abs=Math.abs(n);const units=[{limit:1e12,suffix:'T'},{limit:1e9,suffix:'B'},{limit:1e6,suffix:'M'},{limit:1e3,suffix:'K'}];const unit=units.find(x=>abs>=x.limit);if(!unit)return Math.round(n).toLocaleString('en-US');const scaled=n/unit.limit;return scaled.toFixed(scaled>=100?0:scaled>=10?1:2).replace(/\.0+$|(?<=\.[0-9])0$/,'')+unit.suffix}
-function cityFindMoney(value){const n=Number(value);return Number.isFinite(n)&&n>0?'
+function cityFindMoney(value){const n=Number(value);return Number.isFinite(n)&&n>0?String.fromCharCode(36)+cityFindCompact(n):'Price unavailable'}
 function cityFindEscape(value){return esc(String(value??''))}
 function parseLogCategories(payload){return rowsFrom(payload,['logcategories','log_categories','categories']).map(x=>({id:String(x.id??x.value??''),title:String(x.title??x.name??'')})).filter(x=>x.id&&x.title)}
 function extractLogItems(entry){
