@@ -15,6 +15,5 @@ function renderTravel(o){
  <div class="data-panel"><div class="data-tile"><div class="data-icon">📍</div><div class="data-label">Destination</div><div class="data-value">${esc(t.destination||'—')}</div></div>
  <div class="data-tile"><div class="data-icon" style="font-size:30px">${travelTransportIcon(t.method)}</div><div class="data-label">Transporte</div><div class="data-value">${esc(t.method||'—')}</div></div>
  <div class="data-tile"><div class="data-icon">⏳</div><div class="data-label">Time Remaining</div><div class="data-value" id="travelCountdownValue">${left==null?'—':arrived?'Arrived':duration(left)}</div><div class="data-hint"><span id="travelCountdownState" class="pill ${arrived?'ok':'warn'}">${left==null?'Status unavailable':arrived?'Arrived':'In progress'}</span></div></div></div>
- <div class="data-row"><span>Departure</span><strong>${esc(from)}</strong></div><div class="data-row"><span>Estimated Arrival</span><strong>${esc(to)}</strong></div></div>
- <details class="data-debug"><summary>View Technical Response (JSON)</summary><pre>${esc(JSON.stringify(o,null,2))}</pre></details>`;
+ <div class="data-row"><span>Departure</span><strong>${esc(from)}</strong></div><div class="data-row"><span>Estimated Arrival</span><strong>${esc(to)}</strong></div></div>`;
 }
