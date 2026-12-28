@@ -14,7 +14,62 @@ async function installApp(){
  toast('In Chrome: menu ⋮ → Add to Home screen / Install app.');
 }
 
-async function checkForAppUpdate(){const btn=$('appUpdateBtn'),status=$('appUpdateStatus');if(btn){btn.disabled=true;btn.textContent='Checking…'}if(status)status.textContent='Contacting the server to check for a new version…';try{if(!('serviceWorker'in navigator)){if(status)status.textContent='This browser does not support automatic PWA updates.';return}const reg=await navigator.serviceWorker.getRegistration('./');if(!reg){if(status)status.textContent='The service worker is not registered yet. Close and reopen the app, then try again.';return}let controllerChanged=false;const onChange=()=>{controllerChanged=true;if(status)status.textContent='New version installed. Reloading the app…';window.location.reload()};navigator.serviceWorker.addEventListener('controllerchange',onChange,{once:true});await reg.update();await new Promise(resolve=>setTimeout(resolve,1800));if(!controllerChanged){if(reg.waiting){reg.waiting.postMessage({type:'SKIP_WAITING'});if(status)status.textContent='New version found. Applying update…';}else if(reg.installing){if(status)status.textContent='An update was found. Installing…';reg.installing.addEventListener('statechange',()=>{if(reg.installing&&reg.installing.state==='activated'&&navigator.serviceWorker.controller)window.location.reload()})}else if(status)status.textContent='The app is already up to date.';}}catch(e){if(status)status.textContent='Could not check right now: '+(e.message||'connection error')+'. Please try again.'}finally{if(btn){btn.disabled=false;btn.textContent='↻ Check'}}}
+async function checkForAppUpdate(){
+ const btn=$('appUpdateBtn'),status=$('appUpdateStatus');
+ const setStatus=value=>{if(status)status.textContent=value};
+ if(btn){btn.disabled=true;btn.textContent='Checking…'}
+ setStatus('Checking the published app version…');
+ try{
+  const versionResponse=await fetch('./version.json?check='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+  if(!versionResponse.ok)throw new Error('Could not read the published version (HTTP '+versionResponse.status+').');
+  const published=await versionResponse.json();
+  const remoteVersion=String(published.version||'').trim();
+  const localVersion=document.querySelector('meta[name="tcc-app-version"]')?.content||'';
+  if(!remoteVersion||!localVersion)throw new Error('App version information is missing.');
+  if(!('serviceWorker'in navigator)){setStatus('This browser does not support automatic PWA updates.');return}
+  const reg=await navigator.serviceWorker.getRegistration('./');
+  if(!reg){setStatus('The service worker is not registered. Reopen the app while online and check again.');return}
+  let reloading=false;
+  const reloadOnControl=()=>{if(reloading)return;reloading=true;setStatus('Update installed. Reloading…');window.location.reload()};
+  navigator.serviceWorker.addEventListener('controllerchange',reloadOnControl,{once:true});
+  await reg.update();
+  const hasUpdate=remoteVersion!==localVersion;
+  const activateWorker=async worker=>{
+   if(!worker)return false;
+   if(worker.state==='installed'){worker.postMessage({type:'SKIP_WAITING'});return true}
+   await new Promise(resolve=>{
+    const timeout=setTimeout(resolve,15000);
+    const changed=()=>{if(worker.state==='installed'||worker.state==='redundant'){clearTimeout(timeout);worker.removeEventListener('statechange',changed);resolve()}};
+    worker.addEventListener('statechange',changed);
+    changed();
+   });
+   if(worker.state==='installed'){worker.postMessage({type:'SKIP_WAITING'});return true}
+   return false;
+  };
+  if(reg.waiting){reg.waiting.postMessage({type:'SKIP_WAITING'});setStatus('A new app version was found. Installing…')}
+  else if(reg.installing){setStatus('A new app version was found. Installing…');await activateWorker(reg.installing)}
+  else if(hasUpdate){
+   setStatus('Version '+remoteVersion+' is published, but the browser has not downloaded its update yet. Check again in a moment.');
+   navigator.serviceWorker.removeEventListener('controllerchange',reloadOnControl);
+   return;
+  }
+  if(reloading)return;
+  await new Promise(resolve=>setTimeout(resolve,1200));
+  if(reloading)return;
+  if(reg.waiting||reg.installing){
+   setStatus('The update is downloading. Keep the app open for a moment.');
+   return;
+  }
+  if(hasUpdate){
+   setStatus('Version '+remoteVersion+' is published. The browser has not activated it yet; close and reopen the app while online.');
+   navigator.serviceWorker.removeEventListener('controllerchange',reloadOnControl);
+   return;
+  }
+  setStatus('App is up to date ('+localVersion+').');
+  navigator.serviceWorker.removeEventListener('controllerchange',reloadOnControl);
+ }catch(e){setStatus('Update check failed: '+(e.message||'connection error'))}
+ finally{if(btn){btn.disabled=false;btn.textContent='↻ Check'}}
+}
 function validHttpUrl(value){try{const u=new URL(value);return u.protocol==='https:'||u.protocol==='http:'}catch{return false}}
 function saveExternalApis(){
  const ids=['tsUrl','tsKey','ffKey'];
