@@ -69,6 +69,24 @@ async function loadBountyStats(force=false){
  box.innerHTML='<div class="data-tile"><div class="klabel">Collected</div><div class="kpi">'+(count==null?'—':mugCompact(count))+'</div></div><div class="data-tile"><div class="klabel">Money rewarded</div><div class="kpi">'+(money==null?'—':mugMoney(money))+'</div></div><div class="data-tile"><div class="klabel">Average</div><div class="kpi">'+(average==null||!Number.isFinite(average)?'—':mugMoney(average))+'</div></div>';
  bountyStatsLoaded=count!=null||money!=null;
 }
+
+let bountyTargetsLoading=false;
+let bountyTargetsLoaded=false;
+function bountyRows(data){const root=data?.bounties??data?.data?.bounties??data?.data??data;if(Array.isArray(root))return root;if(root&&typeof root==='object')return Object.values(root).filter(x=>x&&typeof x==='object');return []}
+async function loadBountyTargets(force=false){
+ const box=$('bountyTargets');if(!box||bountyTargetsLoading||(!force&&bountyTargetsLoaded))return;
+ if(!key){box.innerHTML='<div class="empty">Connect your Torn API key to load bounty targets.</div>';return}
+ const list=local.targets.filter(t=>Number(t.war)>0);
+ const count=$('bountyTargetCount');if(count)count.textContent=String(list.length);
+ if(!list.length){box.innerHTML='<div class="empty">No War targets to monitor for bounties.</div>';bountyTargetsLoaded=true;return}
+ bountyTargetsLoading=true;box.innerHTML='<div class="empty">Checking active bounties…</div>';
+ let next=0,failed=0;
+ const workers=Array.from({length:Math.min(3,list.length)},async()=>{while(next<list.length){const t=list[next++];const d=await safe('/user/'+encodeURIComponent(t.id)+'/bounties',{}, {force});if(d._error){t.bountyError=d._error;delete t.bountyChecked;failed++}else{t.bounties=bountyRows(d);t.bountyChecked=Date.now();delete t.bountyError}saveTargets()}});
+ await Promise.all(workers);bountyTargetsLoading=false;bountyTargetsLoaded=true;
+ box.innerHTML=list.map(t=>targetCard(t,'bounty')+bountyTargetSummary(t)).join('');
+ if(failed)toast(failed+' bounty lookups unavailable.');
+}
+async function refreshBountyView(){bountyStatsLoaded=false;await Promise.all([loadBountyStats(true),loadBountyTargets(true)])}
 async function searchTargets(){const name=$('targetSearchName').value.trim();if(name.length<2){toast('Enter at least 2 characters of the name.');return}if(!key){toast('Set up your API key first.');return}$('targetSearchResults').innerHTML='<div class="empty">Searching…</div>';const d=await safe('/user/search',{name});if(d._error){$('targetSearchResults').innerHTML='<div class="bad">'+esc(d._error)+'</div>';return}const rows=first(d,['users','data.users','results','data'])||[];const list=Array.isArray(rows)?rows:[];targetSearchCache={};list.forEach(u=>{const id=String(u.id??u.player_id??'');if(/^\d+$/.test(id))targetSearchCache[id]=String(u.name||'')});$('targetSearchResults').innerHTML=list.length?list.map(u=>`<div class="item row"><div style="flex:1"><strong>${esc(u.name||'Player')}</strong><small>ID ${esc(u.id??u.player_id??'—')} · Level ${esc(u.level??'—')} · ${esc(u.status?.description||u.status||'Status not provided')}</small></div><button onclick="prepareTarget('${esc(u.id??u.player_id??'')}')">Adicionar</button></div>`).join(''):'<div class="empty">Sem resultados. Confirma o nome ou tenta uma pesquisa mais curta.</div>'+renderObject(d)}
 function prepareTarget(id){if(!/^\d+$/.test(String(id))){toast('The result does not have a valid ID.');return}$('targetId').value=String(id);$('targetName').value=targetSearchCache[String(id)]||'';$('targetMug').value='0';$('targetWar').value='0';toast('Player added to the form. Choose priorities and save.')}
 function saveTargets(){saveLocal('tcc_targets',local.targets)}
