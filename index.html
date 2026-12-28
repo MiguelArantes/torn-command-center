@@ -140,7 +140,8 @@
 </section>
 
 <section id="targets" class="section">
- <div class="topline"><div><h1>Target Intelligence</h1><div class="muted">Mug and War priorities + updated public status</div></div><button class="primary refresh-btn" onclick="refreshAllTargetIntel()">↻ Refresh</button></div>
+ <div class="topline"><div><h1>Target Intelligence</h1><div class="muted">Mug and War targets</div></div><button class="primary refresh-btn" onclick="refreshAllTargetIntel()">↻ Refresh</button></div>
+ <div class="tiny" id="targetCapacity" style="margin:4px 0 10px">0 / 25 followed players</div>
  <div class="notice">Priorities are triage classifications, not probabilities of success. We do not infer carried cash. Stats count as spy/estimate data only when the source and date are recorded.</div>
  <div class="card" style="margin-top:12px"><h2>Search Players</h2><div class="row"><input id="targetSearchName" placeholder="Player name in Torn"><button class="primary" onclick="searchTargets()">Search</button></div><div class="tiny" style="margin-top:7px">Official Torn public search (up to 25 results). Add the player directly to Mug Targets, War Targets, or both.</div><div id="targetSearchResults" class="list" style="margin-top:8px"></div></div>
  <div class="card" style="margin-top:12px">
@@ -156,9 +157,19 @@
   </div>
   <div class="toolbar"><button class="primary" onclick="addTarget()">＋ Add Target</button><button onclick="clearTargetForm()">Clear</button><span id="targetIntelStatus" class="tiny"></span></div>
  </div>
- <div class="grid" style="margin-top:12px">
-  <div class="card wide"><h2>🎭 Mug Targets</h2><div class="tiny">Sorted by Mug priority. This does not represent available cash or guarantee an opportunity.</div><div id="mugTargets" class="list" style="margin-top:8px"></div></div>
-  <div class="card wide"><h2>⚔️ War Targets</h2><div class="tiny">Sorted by War priority. Use stats and war context to assess each target.</div><div id="warTargets" class="list" style="margin-top:8px"></div></div>
+ <div class="row" style="gap:8px;margin:14px 0">
+  <button type="button" class="primary" id="mugViewBtn" onclick="setTargetView('mug')">🎭 Mug</button>
+  <button type="button" id="warViewBtn" onclick="setTargetView('war')">⚔️ War</button>
+ </div>
+ <div id="mugView">
+  <div class="card wide" style="margin-top:10px">
+   <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Mug Report</h2><a class="btnlink primary" href="https://torn.report/mug?from=20191105T132325Z&amp;to=20261228T165204Z&amp;range=alltime" target="_blank" rel="noopener noreferrer">Open full report ↗</a></div>
+   <iframe title="Torn.Report Mug statistics" src="https://torn.report/mug?from=20191105T132325Z&amp;to=20261228T165204Z&amp;range=alltime" loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;height:520px;margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#111"></iframe>
+  </div>
+  <div class="card wide" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Mug Targets</h2><span id="targetCount" class="pill">0 / 25</span></div><div id="mugTargets" class="list" style="margin-top:8px"></div></div>
+ </div>
+ <div id="warView" style="display:none">
+  <div class="card wide" style="margin-top:10px"><h2>War Targets</h2><div id="warTargets" class="list" style="margin-top:8px"></div></div>
  </div>
 </section>
 <section id="loot" class="section">
