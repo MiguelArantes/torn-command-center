@@ -176,7 +176,6 @@ async function loadEventInsights(force=false){
  status.textContent='Updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
  eventInsightsLoaded=true;
 }
-+cityFindCompact(n):'Price unavailable'}
 function cityFindEscape(value){return esc(String(value??''))}
 function parseLogCategories(payload){return rowsFrom(payload,['logcategories','log_categories','categories']).map(x=>({id:String(x.id??x.value??''),title:String(x.title??x.name??'')})).filter(x=>x.id&&x.title)}
 function extractLogItems(entry){
