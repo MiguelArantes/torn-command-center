@@ -39,7 +39,7 @@ async function checkForAppUpdate(){
    if(worker.state==='installed'){worker.postMessage({type:'SKIP_WAITING'});return true}
    await new Promise(resolve=>{
     const timeout=setTimeout(resolve,15000);
-    const changed=()=>{if(worker.state==='installed'||worker.state==='redundant'){clearTimeout(timeout);worker.removeEventListener('statechange',changed);resolve()}};
+    const changed=()=>{if(worker.state==='installed'||worker.state==='activated'||worker.state==='redundant'){clearTimeout(timeout);worker.removeEventListener('statechange',changed);resolve()}};
     worker.addEventListener('statechange',changed);
     changed();
    });
