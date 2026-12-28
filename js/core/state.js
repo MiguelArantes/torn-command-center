@@ -10,7 +10,7 @@ const NOTIFICATION_GROUPS=[
  {title:'⚔️ Faction & War',items:[['war_announce','War announced'],['war_48h','War — 48 hours before'],['war_6h','Guerra — 6 hours antes'],['war_1h','Guerra — 1 hour antes'],['war_start','War starts'],['war_attack','Incoming attack / war activity']]},
  {title:'⚡ Player status',items:[['energy_full','Energy full'],['nerve_full','Nerve full'],['happy_full','Happy full'],['life_low','Life below maximum'],['booster_soon','Booster cooldown below threshold'],['cooldown_done','Cooldown completed']]},
  {title:'⛓ Chain & Faction',items:[['chain_end','Chain perto do fim'],['chain_bonus','Bonus / chain milestone'],['faction_event','Event da faction']]},
- {title:'💰 Mercado & Bazaar',items:[['market_price','Market price alert'],['market_opportunity','Oportunidade de compra/venda'],['bazaar_sale','Venda no Bazaar'],['bazaar_change','Bazaar listing change'],['cash_increase','Aumento de Cash on Hand']]},
+ {title:'💰 Mercado & Bazaar',items:[['market_price','Market price alert'],['market_opportunity','Oportunidade de compra/venda'],['bazaar_sale','Venda no Bazaar'],['bazaar_change','Bazaar listing change'],['cash_increase','Aumento de Cash on Hand'],['city_shop_item','City shop item available']]},
  {title:'✈️ Travel & Players',items:[['travel_arrival_soon','Travel — arrival approaching'],['travel_return','Travel return'],['travel_stock','Overseas stock / opportunity'],['watchlist_online','Watchlist player online'],['watchlist_change','Followed player update']]},
  {title:'🛡 NPC & Loot',items:[['npc_spawn','NPC available'],['loot_ready','Loot available'],['loot_level','New loot level']]},
  {title:'🏁 Racing',items:[['race_finished','Race finished']]},
