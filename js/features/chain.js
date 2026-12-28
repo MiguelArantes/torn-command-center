@@ -48,8 +48,8 @@ async function refreshChainFromApi(){
    const timerIncreased=Number.isFinite(freshTimeout)&&previousDeadline>0&&freshTimeout>expectedRemaining+1;
    cache.chain=ch;renderChainWatch(ch);
    if(chainAttackAlarmActive&&(chainChanged||timerIncreased||!fresh||freshTimeout<=0))acknowledgeChainAttackAlarm();
-   $('chainUpdated').textContent='Chain API updated: '+new Date().toLocaleTimeString('en-GB');
-  }else $('chainUpdated').textContent='Chain API error: '+ch._error;
+   $('chainUpdated').textContent='Updated: '+new Date().toLocaleTimeString('en-GB');
+  }else $('chainUpdated').textContent='Update failed: '+ch._error;
  }
  finally{chainWatchBusy=false}
 }
